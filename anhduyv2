@@ -1,0 +1,1756 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+--==================================================
+-- SETTINGS
+--==================================================
+
+local espEnabled = false
+local distanceEnabled = false
+local flyEnabled = false
+local noclipEnabled = false
+local infiniteJumpEnabled = false
+local fullBrightEnabled = false
+local noFogEnabled = false
+local aimEnabled = false
+local teleportToolEnabled = false
+
+local flySpeed = 50
+local selectedPlayer = nil
+
+local defaultFOV = camera.FieldOfView
+local currentFOV = defaultFOV
+
+local oldBrightness = Lighting.Brightness
+local oldClockTime = Lighting.ClockTime
+local oldFogEnd = Lighting.FogEnd
+
+local AIM_RADIUS = 85
+
+--==================================================
+-- GUI
+--==================================================
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ChameleonDebug"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+--==================================================
+-- MENU BUTTON
+--==================================================
+
+local menuButton = Instance.new("TextButton")
+menuButton.Size = UDim2.fromOffset(60,60)
+menuButton.Position = UDim2.new(0,20,0.5,-30)
+menuButton.Text = "MENU"
+menuButton.TextColor3 = Color3.new(1,1,1)
+menuButton.TextSize = 13
+menuButton.Font = Enum.Font.GothamBold
+menuButton.BackgroundColor3 = Color3.fromRGB(35,120,255)
+menuButton.BorderSizePixel = 0
+menuButton.Parent = gui
+
+local menuCorner = Instance.new("UICorner")
+menuCorner.CornerRadius = UDim.new(1,0)
+menuCorner.Parent = menuButton
+
+--==================================================
+-- MAIN FRAME
+--==================================================
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(300,390)
+frame.Position = UDim2.new(0,95,0.5,-195)
+frame.BackgroundColor3 = Color3.fromRGB(28,28,28)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0,18)
+frameCorner.Parent = frame
+
+--==================================================
+-- TITLE
+--==================================================
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,42)
+title.Text = "CHAMELEON DEBUG"
+title.TextColor3 = Color3.new(1,1,1)
+title.TextSize = 16
+title.Font = Enum.Font.GothamBold
+title.BackgroundColor3 = Color3.fromRGB(35,120,255)
+title.BorderSizePixel = 0
+title.Parent = frame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0,18)
+titleCorner.Parent = title
+
+--==================================================
+-- TABS
+--==================================================
+
+local tabs = {}
+
+local tabNames = {
+	"MAIN",
+	"ESP",
+	"TELEPORT",
+	"VISUAL",
+	"AIM"
+}
+
+for i,name in ipairs(tabNames) do
+
+	local button = Instance.new("TextButton")
+
+	button.Size = UDim2.new(0.18,0,0,32)
+	button.Position =
+		UDim2.new(0.015 + (i-1)*0.195,0,0,52)
+
+	button.Text = name
+	button.TextColor3 = Color3.new(1,1,1)
+	button.TextSize = 10
+	button.Font = Enum.Font.GothamBold
+	button.BackgroundColor3 = Color3.fromRGB(55,55,55)
+	button.BorderSizePixel = 0
+	button.Parent = frame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0,8)
+	corner.Parent = button
+
+	tabs[name] = button
+end
+
+--==================================================
+-- PAGES
+--==================================================
+
+local pages = {}
+
+for _,name in ipairs(tabNames) do
+
+	local page = Instance.new("Frame")
+
+	page.Name = name
+	page.Size = UDim2.new(1,-20,1,-100)
+	page.Position = UDim2.new(0,10,0,95)
+	page.BackgroundTransparency = 1
+	page.Visible = false
+	page.Parent = frame
+
+	pages[name] = page
+end
+
+local function showPage(name)
+
+	for pageName,page in pairs(pages) do
+		page.Visible = pageName == name
+	end
+
+	for tabName,button in pairs(tabs) do
+
+		button.BackgroundColor3 =
+			tabName == name
+			and Color3.fromRGB(35,120,255)
+			or Color3.fromRGB(55,55,55)
+	end
+end
+
+for name,button in pairs(tabs) do
+
+	button.MouseButton1Click:Connect(function()
+		showPage(name)
+	end)
+end
+
+--==================================================
+-- BUTTON CREATOR
+--==================================================
+
+local function createButton(parent,text,y)
+
+	local button = Instance.new("TextButton")
+
+	button.Size = UDim2.new(0.92,0,0,42)
+	button.Position = UDim2.new(0.04,0,0,y)
+
+	button.Text = text
+	button.TextColor3 = Color3.new(1,1,1)
+	button.TextSize = 13
+	button.Font = Enum.Font.GothamBold
+	button.BackgroundColor3 = Color3.fromRGB(55,55,55)
+	button.BorderSizePixel = 0
+	button.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0,10)
+	corner.Parent = button
+
+	return button
+end
+
+--==================================================
+-- MAIN
+--==================================================
+
+local flyButton =
+	createButton(pages.MAIN,"Fly: OFF",10)
+
+local noclipButton =
+	createButton(pages.MAIN,"Noclip: OFF",62)
+
+local infiniteJumpButton =
+	createButton(
+		pages.MAIN,
+		"Infinite Jump: OFF",
+		114
+	)
+
+--==================================================
+-- INFINITE JUMP
+--==================================================
+
+infiniteJumpButton.MouseButton1Click:Connect(function()
+
+	infiniteJumpEnabled =
+		not infiniteJumpEnabled
+
+	infiniteJumpButton.Text =
+		"Infinite Jump: "..
+		(infiniteJumpEnabled and "ON" or "OFF")
+
+	infiniteJumpButton.BackgroundColor3 =
+		infiniteJumpEnabled
+		and Color3.fromRGB(0,170,80)
+		or Color3.fromRGB(55,55,55)
+end)
+
+UIS.JumpRequest:Connect(function()
+
+	if not infiniteJumpEnabled then
+		return
+	end
+
+	local character = player.Character
+	if not character then
+		return
+	end
+
+	local humanoid =
+		character:FindFirstChildOfClass("Humanoid")
+
+	if humanoid then
+		humanoid:ChangeState(
+			Enum.HumanoidStateType.Jumping
+		)
+	end
+end)
+
+--==================================================
+-- FLY SPEED
+--==================================================
+
+local speedLabel =
+	Instance.new("TextLabel")
+
+speedLabel.Size =
+	UDim2.new(0.92,0,0,30)
+
+speedLabel.Position =
+	UDim2.new(0.04,0,0,165)
+
+speedLabel.Text =
+	"Tốc độ Fly: 50"
+
+speedLabel.TextColor3 =
+	Color3.new(1,1,1)
+
+speedLabel.TextSize = 13
+speedLabel.Font =
+	Enum.Font.GothamBold
+
+speedLabel.BackgroundTransparency = 1
+speedLabel.Parent = pages.MAIN
+
+local speedBar =
+	Instance.new("Frame")
+
+speedBar.Size =
+	UDim2.new(0.82,0,0,8)
+
+speedBar.Position =
+	UDim2.new(0.09,0,0,200)
+
+speedBar.BackgroundColor3 =
+	Color3.fromRGB(70,70,70)
+
+speedBar.BorderSizePixel = 0
+speedBar.Parent = pages.MAIN
+
+local speedCorner =
+	Instance.new("UICorner")
+
+speedCorner.CornerRadius =
+	UDim.new(1,0)
+
+speedCorner.Parent = speedBar
+
+local speedFill =
+	Instance.new("Frame")
+
+speedFill.Size =
+	UDim2.new(flySpeed/500,0,1,0)
+
+speedFill.BackgroundColor3 =
+	Color3.fromRGB(35,120,255)
+
+speedFill.BorderSizePixel = 0
+speedFill.Parent = speedBar
+
+local speedFillCorner =
+	Instance.new("UICorner")
+
+speedFillCorner.CornerRadius =
+	UDim.new(1,0)
+
+speedFillCorner.Parent = speedFill
+
+local speedDragging = false
+
+local function updateSpeed(x)
+
+	local percent =
+		math.clamp(
+			(x-speedBar.AbsolutePosition.X) /
+			speedBar.AbsoluteSize.X,
+			0,
+			1
+		)
+
+	flySpeed =
+		math.max(
+			1,
+			math.floor(percent*500)
+		)
+
+	speedLabel.Text =
+		"Tốc độ Fly: "..flySpeed
+
+	speedFill.Size =
+		UDim2.new(percent,0,1,0)
+end
+
+speedBar.InputBegan:Connect(function(input)
+
+	if input.UserInputType ==
+		Enum.UserInputType.MouseButton1 then
+
+		speedDragging = true
+		updateSpeed(input.Position.X)
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+
+	if speedDragging and
+		input.UserInputType ==
+		Enum.UserInputType.MouseMovement then
+
+		updateSpeed(input.Position.X)
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+
+	if input.UserInputType ==
+		Enum.UserInputType.MouseButton1 then
+
+		speedDragging = false
+	end
+end)
+
+--==================================================
+-- ESP
+--==================================================
+
+local espButton =
+	createButton(pages.ESP,"ESP: OFF",10)
+
+local distanceButton =
+	createButton(pages.ESP,"Khoảng cách: OFF",62)
+
+local highlights = {}
+local distanceLabels = {}
+
+local function clearESP(character)
+
+	if highlights[character] then
+		highlights[character]:Destroy()
+		highlights[character] = nil
+	end
+
+	if distanceLabels[character] then
+		distanceLabels[character]:Destroy()
+		distanceLabels[character] = nil
+	end
+end
+
+local function createESP(target)
+
+	if target == player then
+		return
+	end
+
+	local character = target.Character
+	if not character then
+		return
+	end
+
+	if espEnabled and
+		not highlights[character] then
+
+		local highlight =
+			Instance.new("Highlight")
+
+		highlight.Name =
+			"ChameleonDebugESP"
+
+		highlight.Adornee =
+			character
+
+		highlight.FillColor =
+			Color3.fromRGB(255,70,70)
+
+		highlight.OutlineColor =
+			Color3.new(1,1,1)
+
+		highlight.FillTransparency =
+			0.65
+
+		highlight.Parent =
+			character
+
+		highlights[character] =
+			highlight
+	end
+
+	if distanceEnabled and
+		not distanceLabels[character] then
+
+		local head =
+			character:FindFirstChild("Head")
+
+		if not head then
+			return
+		end
+
+		local billboard =
+			Instance.new("BillboardGui")
+
+		billboard.Size =
+			UDim2.fromOffset(180,30)
+
+		billboard.StudsOffset =
+			Vector3.new(0,3,0)
+
+		billboard.AlwaysOnTop = true
+		billboard.Parent = head
+
+		local text =
+			Instance.new("TextLabel")
+
+		text.Size =
+			UDim2.fromScale(1,1)
+
+		text.BackgroundTransparency = 1
+		text.TextColor3 =
+			Color3.new(1,1,1)
+
+		text.TextStrokeTransparency = 0
+		text.TextSize = 13
+		text.Font =
+			Enum.Font.GothamBold
+
+		text.Text =
+			target.Name
+
+		text.Parent =
+			billboard
+
+		distanceLabels[character] =
+			billboard
+	end
+end
+
+espButton.MouseButton1Click:Connect(function()
+
+	espEnabled =
+		not espEnabled
+
+	espButton.Text =
+		"ESP: "..(espEnabled and "ON" or "OFF")
+
+	espButton.BackgroundColor3 =
+		espEnabled
+		and Color3.fromRGB(0,170,80)
+		or Color3.fromRGB(55,55,55)
+
+	if not espEnabled then
+
+		for character,highlight in pairs(highlights) do
+
+			if highlight.Name ==
+				"ChameleonDebugESP" then
+
+				highlight:Destroy()
+				highlights[character] = nil
+			end
+		end
+	end
+
+	for _,target in ipairs(Players:GetPlayers()) do
+		createESP(target)
+	end
+end)
+
+distanceButton.MouseButton1Click:Connect(function()
+
+	distanceEnabled =
+		not distanceEnabled
+
+	distanceButton.Text =
+		"Khoảng cách: "..
+		(distanceEnabled and "ON" or "OFF")
+
+	distanceButton.BackgroundColor3 =
+		distanceEnabled
+		and Color3.fromRGB(0,170,80)
+		or Color3.fromRGB(55,55,55)
+
+	if not distanceEnabled then
+
+		for character,billboard in pairs(
+			distanceLabels
+		) do
+
+			billboard:Destroy()
+			distanceLabels[character] = nil
+		end
+	end
+
+	for _,target in ipairs(Players:GetPlayers()) do
+		createESP(target)
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+
+	if not distanceEnabled then
+		return
+	end
+
+	local myCharacter =
+		player.Character
+
+	if not myCharacter then
+		return
+	end
+
+	local myRoot =
+		myCharacter:FindFirstChild(
+			"HumanoidRootPart"
+		)
+
+	if not myRoot then
+		return
+	end
+
+	for _,target in ipairs(Players:GetPlayers()) do
+
+		if target ~= player and
+			target.Character then
+
+			local targetRoot =
+				target.Character:FindFirstChild(
+					"HumanoidRootPart"
+				)
+
+			local billboard =
+				distanceLabels[target.Character]
+
+			if targetRoot and billboard then
+
+				local text =
+					billboard:FindFirstChildOfClass(
+						"TextLabel"
+					)
+
+				if text then
+
+					local distance =
+						(
+							myRoot.Position -
+							targetRoot.Position
+						).Magnitude
+
+					text.Text =
+						target.Name..
+						" | "..
+						math.floor(distance)..
+						" studs"
+				end
+			end
+		end
+	end
+end)
+
+--==================================================
+-- TELEPORT
+--==================================================
+
+local playerBox =
+	createButton(
+		pages.TELEPORT,
+		"Chọn người chơi",
+		10
+	)
+
+local teleportToolButton =
+	createButton(
+		pages.TELEPORT,
+		"Teleport Tool: OFF",
+		62
+	)
+
+local teleportButton =
+	createButton(
+		pages.TELEPORT,
+		"Teleport",
+		114
+	)
+
+local playerList =
+	Instance.new("ScrollingFrame")
+
+playerList.Size =
+	UDim2.new(0.92,0,0,180)
+
+playerList.Position =
+	UDim2.new(0.04,0,0,166)
+
+playerList.BackgroundColor3 =
+	Color3.fromRGB(40,40,40)
+
+playerList.BorderSizePixel = 0
+playerList.ScrollBarThickness = 4
+playerList.Visible = false
+playerList.Parent =
+	pages.TELEPORT
+
+local playerListCorner =
+	Instance.new("UICorner")
+
+playerListCorner.CornerRadius =
+	UDim.new(0,10)
+
+playerListCorner.Parent =
+	playerList
+
+local layout =
+	Instance.new("UIListLayout")
+
+layout.Padding =
+	UDim.new(0,3)
+
+layout.Parent =
+	playerList
+
+local function refreshPlayers()
+
+	for _,object in ipairs(
+		playerList:GetChildren()
+	) do
+
+		if object:IsA("TextButton") then
+			object:Destroy()
+		end
+	end
+
+	for _,target in ipairs(
+		Players:GetPlayers()
+	) do
+
+		if target ~= player then
+
+			local button =
+				Instance.new("TextButton")
+
+			button.Size =
+				UDim2.new(1,-8,0,32)
+
+			button.Text =
+				target.Name
+
+			button.TextColor3 =
+				Color3.new(1,1,1)
+
+			button.TextSize = 12
+			button.Font =
+				Enum.Font.Gotham
+
+			button.BackgroundColor3 =
+				Color3.fromRGB(60,60,60)
+
+			button.BorderSizePixel = 0
+			button.Parent =
+				playerList
+
+			button.MouseButton1Click:Connect(
+				function()
+
+					selectedPlayer =
+						target
+
+					playerBox.Text =
+						target.Name
+
+					playerList.Visible =
+						false
+				end
+			)
+		end
+	end
+end
+
+playerBox.MouseButton1Click:Connect(function()
+
+	refreshPlayers()
+
+	playerList.Visible =
+		not playerList.Visible
+end)
+
+teleportButton.MouseButton1Click:Connect(function()
+
+	if not selectedPlayer then
+		return
+	end
+
+	local character =
+		player.Character
+
+	local targetCharacter =
+		selectedPlayer.Character
+
+	if not character or
+		not targetCharacter then
+		return
+	end
+
+	local root =
+		character:FindFirstChild(
+			"HumanoidRootPart"
+		)
+
+	local targetRoot =
+		targetCharacter:FindFirstChild(
+			"HumanoidRootPart"
+		)
+
+	if root and targetRoot then
+
+		root.CFrame =
+			targetRoot.CFrame *
+			CFrame.new(0,0,4)
+	end
+end)
+
+--==================================================
+-- TELEPORT TOOL
+--==================================================
+
+local teleportTool = nil
+
+local function removeTeleportTool()
+
+	if teleportTool then
+		teleportTool:Destroy()
+		teleportTool = nil
+	end
+end
+
+local function createTeleportTool()
+
+	removeTeleportTool()
+
+	local tool =
+		Instance.new("Tool")
+
+	tool.Name =
+		"Teleport"
+
+	tool.RequiresHandle = false
+	tool.CanBeDropped = false
+
+	tool.Activated:Connect(function()
+
+		if not teleportToolEnabled then
+			return
+		end
+
+		local character =
+			player.Character
+
+		if not character then
+			return
+		end
+
+		local root =
+			character:FindFirstChild(
+				"HumanoidRootPart"
+			)
+
+		if not root then
+			return
+		end
+
+		local mouse =
+			player:GetMouse()
+
+		if mouse.Hit then
+
+			root.CFrame =
+				CFrame.new(
+					mouse.Hit.Position +
+					Vector3.new(0,3,0)
+				)
+		end
+	end)
+
+	local backpack =
+		player:FindFirstChildOfClass(
+			"Backpack"
+		)
+
+	if backpack then
+		tool.Parent = backpack
+	end
+
+	teleportTool = tool
+end
+
+teleportToolButton.MouseButton1Click:Connect(function()
+
+	teleportToolEnabled =
+		not teleportToolEnabled
+
+	if teleportToolEnabled then
+
+		createTeleportTool()
+
+		teleportToolButton.Text =
+			"Teleport Tool: ON"
+
+		teleportToolButton.BackgroundColor3 =
+			Color3.fromRGB(0,170,80)
+
+	else
+
+		removeTeleportTool()
+
+		teleportToolButton.Text =
+			"Teleport Tool: OFF"
+
+		teleportToolButton.BackgroundColor3 =
+			Color3.fromRGB(55,55,55)
+	end
+end)
+
+--==================================================
+-- VISUAL
+--==================================================
+
+local fullBrightButton =
+	createButton(
+		pages.VISUAL,
+		"Full Bright: OFF",
+		10
+	)
+
+local noFogButton =
+	createButton(
+		pages.VISUAL,
+		"No Fog: OFF",
+		62
+	)
+
+fullBrightButton.MouseButton1Click:Connect(function()
+
+	fullBrightEnabled =
+		not fullBrightEnabled
+
+	if fullBrightEnabled then
+
+		oldBrightness =
+			Lighting.Brightness
+
+		oldClockTime =
+			Lighting.ClockTime
+
+		Lighting.Brightness = 2
+		Lighting.ClockTime = 14
+
+		fullBrightButton.Text =
+			"Full Bright: ON"
+
+		fullBrightButton.BackgroundColor3 =
+			Color3.fromRGB(0,170,80)
+
+	else
+
+		Lighting.Brightness =
+			oldBrightness
+
+		Lighting.ClockTime =
+			oldClockTime
+
+		fullBrightButton.Text =
+			"Full Bright: OFF"
+
+		fullBrightButton.BackgroundColor3 =
+			Color3.fromRGB(55,55,55)
+	end
+end)
+
+noFogButton.MouseButton1Click:Connect(function()
+
+	noFogEnabled =
+		not noFogEnabled
+
+	if noFogEnabled then
+
+		oldFogEnd =
+			Lighting.FogEnd
+
+		Lighting.FogEnd =
+			1000000
+
+		noFogButton.Text =
+			"No Fog: ON"
+
+		noFogButton.BackgroundColor3 =
+			Color3.fromRGB(0,170,80)
+
+	else
+
+		Lighting.FogEnd =
+			oldFogEnd
+
+		noFogButton.Text =
+			"No Fog: OFF"
+
+		noFogButton.BackgroundColor3 =
+			Color3.fromRGB(55,55,55)
+	end
+end)
+
+--==================================================
+-- FOV
+--==================================================
+
+local fovLabel =
+	Instance.new("TextLabel")
+
+fovLabel.Size =
+	UDim2.new(0.92,0,0,28)
+
+fovLabel.Position =
+	UDim2.new(0.04,0,0,115)
+
+fovLabel.Text =
+	"FOV: "..math.floor(defaultFOV)
+
+fovLabel.TextColor3 =
+	Color3.new(1,1,1)
+
+fovLabel.TextSize = 13
+fovLabel.Font =
+	Enum.Font.GothamBold
+
+fovLabel.BackgroundTransparency = 1
+fovLabel.Parent =
+	pages.VISUAL
+
+local fovBar =
+	Instance.new("Frame")
+
+fovBar.Size =
+	UDim2.new(0.82,0,0,8)
+
+fovBar.Position =
+	UDim2.new(0.09,0,0,148)
+
+fovBar.BackgroundColor3 =
+	Color3.fromRGB(70,70,70)
+
+fovBar.BorderSizePixel = 0
+fovBar.Parent =
+	pages.VISUAL
+
+local fovFill =
+	Instance.new("Frame")
+
+local fovPercent =
+	math.clamp(
+		(defaultFOV-50)/70,
+		0,
+		1
+	)
+
+fovFill.Size =
+	UDim2.new(
+		fovPercent,0,1,0
+	)
+
+fovFill.BackgroundColor3 =
+	Color3.fromRGB(35,120,255)
+
+fovFill.BorderSizePixel = 0
+fovFill.Parent =
+	fovBar
+
+local fovFillCorner =
+	Instance.new("UICorner")
+
+fovFillCorner.CornerRadius =
+	UDim.new(1,0)
+
+fovFillCorner.Parent =
+	fovFill
+
+local fovDragging = false
+
+local function updateFOV(x)
+
+	local percent =
+		math.clamp(
+			(x-fovBar.AbsolutePosition.X) /
+			fovBar.AbsoluteSize.X,
+			0,
+			1
+		)
+
+	currentFOV =
+		math.floor(
+			50+percent*70
+		)
+
+	camera.FieldOfView =
+		currentFOV
+
+	fovLabel.Text =
+		"FOV: "..currentFOV
+
+	fovFill.Size =
+		UDim2.new(
+			percent,0,1,0
+		)
+end
+
+fovBar.InputBegan:Connect(function(input)
+
+	if input.UserInputType ==
+		Enum.UserInputType.MouseButton1 then
+
+		fovDragging = true
+		updateFOV(input.Position.X)
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+
+	if fovDragging and
+		input.UserInputType ==
+		Enum.UserInputType.MouseMovement then
+
+		updateFOV(input.Position.X)
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+
+	if input.UserInputType ==
+		Enum.UserInputType.MouseButton1 then
+
+		fovDragging = false
+	end
+end)
+
+--==================================================
+-- FPS
+--==================================================
+
+local fpsLabel =
+	Instance.new("TextLabel")
+
+fpsLabel.Size =
+	UDim2.new(0.92,0,0,30)
+
+fpsLabel.Position =
+	UDim2.new(0.04,0,0,170)
+
+fpsLabel.Text =
+	"FPS: 0"
+
+fpsLabel.TextColor3 =
+	Color3.new(1,1,1)
+
+fpsLabel.TextSize = 13
+fpsLabel.Font =
+	Enum.Font.GothamBold
+
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Parent =
+	pages.VISUAL
+
+local fpsTimer = 0
+local fpsFrames = 0
+
+RunService.RenderStepped:Connect(function(dt)
+
+	fpsFrames += 1
+	fpsTimer += dt
+
+	if fpsTimer >= 0.5 then
+
+		fpsLabel.Text =
+			"FPS: "..
+			math.floor(
+				fpsFrames/fpsTimer
+			)
+
+		fpsTimer = 0
+		fpsFrames = 0
+	end
+end)
+
+--==================================================
+-- AIM
+--==================================================
+
+local aimButton =
+	createButton(
+		pages.AIM,
+		"Debug Aim Assist: OFF",
+		10
+	)
+
+local aimInfo =
+	Instance.new("TextLabel")
+
+aimInfo.Size =
+	UDim2.new(0.92,0,0,70)
+
+aimInfo.Position =
+	UDim2.new(0.04,0,0,65)
+
+aimInfo.Text =
+	"Vòng ngắm: 170 px\nChỉ chọn Player trong vòng"
+
+aimInfo.TextColor3 =
+	Color3.fromRGB(200,200,200)
+
+aimInfo.TextSize = 13
+aimInfo.Font =
+	Enum.Font.Gotham
+
+aimInfo.BackgroundTransparency = 1
+aimInfo.Parent =
+	pages.AIM
+
+local aimCircle =
+	Instance.new("Frame")
+
+aimCircle.Name =
+	"AimCircle"
+
+aimCircle.Size =
+	UDim2.fromOffset(
+		AIM_RADIUS*2,
+		AIM_RADIUS*2
+	)
+
+aimCircle.AnchorPoint =
+	Vector2.new(0.5,0.5)
+
+aimCircle.Position =
+	UDim2.fromScale(0.5,0.5)
+
+aimCircle.BackgroundTransparency = 1
+aimCircle.Visible = false
+aimCircle.Parent = gui
+
+local circleCorner =
+	Instance.new("UICorner")
+
+circleCorner.CornerRadius =
+	UDim.new(1,0)
+
+circleCorner.Parent =
+	aimCircle
+
+local circleStroke =
+	Instance.new("UIStroke")
+
+circleStroke.Thickness = 2
+circleStroke.Color =
+	Color3.fromRGB(35,120,255)
+
+circleStroke.Parent =
+	aimCircle
+
+local currentAimTarget = nil
+
+local function getClosestPlayerInCircle()
+
+	local viewport =
+		camera.ViewportSize
+
+	local center =
+		Vector2.new(
+			viewport.X/2,
+			viewport.Y/2
+		)
+
+	local closest = nil
+	local closestDistance =
+		AIM_RADIUS
+
+	for _,target in ipairs(
+		Players:GetPlayers()
+	) do
+
+		if target ~= player then
+
+			local character =
+				target.Character
+
+			if character then
+
+				local humanoid =
+					character:FindFirstChildOfClass(
+						"Humanoid"
+					)
+
+				local head =
+					character:FindFirstChild(
+						"Head"
+					)
+
+				if humanoid and head and
+					humanoid.Health > 0 then
+
+					local screenPosition,
+						onScreen =
+						camera:WorldToViewportPoint(
+							head.Position
+						)
+
+					if onScreen then
+
+						local point =
+							Vector2.new(
+								screenPosition.X,
+								screenPosition.Y
+							)
+
+						local distance =
+							(point-center).Magnitude
+
+						if distance <=
+							closestDistance then
+
+							closestDistance =
+								distance
+
+							closest =
+								target
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return closest
+end
+
+aimButton.MouseButton1Click:Connect(function()
+
+	aimEnabled =
+		not aimEnabled
+
+	aimButton.Text =
+		"Debug Aim Assist: "..
+		(aimEnabled and "ON" or "OFF")
+
+	aimButton.BackgroundColor3 =
+		aimEnabled
+		and Color3.fromRGB(0,170,80)
+		or Color3.fromRGB(55,55,55)
+
+	aimCircle.Visible =
+		aimEnabled
+
+	if not aimEnabled then
+		currentAimTarget = nil
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+
+	if not aimEnabled then
+		return
+	end
+
+	currentAimTarget =
+		getClosestPlayerInCircle()
+
+	for character,highlight in pairs(
+		highlights
+	) do
+
+		if highlight.Name ==
+			"AimTargetHighlight" then
+
+			highlight:Destroy()
+			highlights[character] = nil
+		end
+	end
+
+	if currentAimTarget and
+		currentAimTarget.Character then
+
+		local targetHighlight =
+			Instance.new("Highlight")
+
+		targetHighlight.Name =
+			"AimTargetHighlight"
+
+		targetHighlight.Adornee =
+			currentAimTarget.Character
+
+		targetHighlight.FillColor =
+			Color3.fromRGB(255,220,0)
+
+		targetHighlight.OutlineColor =
+			Color3.fromRGB(255,255,255)
+
+		targetHighlight.FillTransparency =
+			0.75
+
+		targetHighlight.Parent =
+			currentAimTarget.Character
+
+		highlights[
+			currentAimTarget.Character
+		] = targetHighlight
+	end
+end)
+
+--==================================================
+-- FLY
+--==================================================
+
+local flyConnection
+local bodyVelocity
+local bodyGyro
+
+local function stopFly()
+
+	flyEnabled = false
+
+	if flyConnection then
+		flyConnection:Disconnect()
+		flyConnection = nil
+	end
+
+	if bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+
+	if bodyGyro then
+		bodyGyro:Destroy()
+		bodyGyro = nil
+	end
+
+	local character =
+		player.Character
+
+	if character then
+
+		local humanoid =
+			character:FindFirstChildOfClass(
+				"Humanoid"
+			)
+
+		if humanoid then
+			humanoid.PlatformStand = false
+		end
+	end
+end
+
+local function startFly()
+
+	local character =
+		player.Character
+
+	if not character then
+		return false
+	end
+
+	local root =
+		character:FindFirstChild(
+			"HumanoidRootPart"
+		)
+
+	local humanoid =
+		character:FindFirstChildOfClass(
+			"Humanoid"
+		)
+
+	if not root or not humanoid then
+		return false
+	end
+
+	flyEnabled = true
+	humanoid.PlatformStand = true
+
+	bodyVelocity =
+		Instance.new("BodyVelocity")
+
+	bodyVelocity.MaxForce =
+		Vector3.new(
+			math.huge,
+			math.huge,
+			math.huge
+		)
+
+	bodyVelocity.Velocity =
+		Vector3.zero
+
+	bodyVelocity.Parent = root
+
+	bodyGyro =
+		Instance.new("BodyGyro")
+
+	bodyGyro.MaxTorque =
+		Vector3.new(
+			math.huge,
+			math.huge,
+			math.huge
+		)
+
+	bodyGyro.P = 9000
+	bodyGyro.Parent = root
+
+	flyConnection =
+		RunService.RenderStepped:Connect(
+			function()
+
+				if not flyEnabled or
+					not root.Parent then
+
+					stopFly()
+					return
+				end
+
+				local currentCamera =
+					workspace.CurrentCamera
+
+				local direction =
+					Vector3.zero
+
+				if UIS:IsKeyDown(
+					Enum.KeyCode.W
+				) then
+					direction +=
+						currentCamera.CFrame.LookVector
+				end
+
+				if UIS:IsKeyDown(
+					Enum.KeyCode.S
+				) then
+					direction -=
+						currentCamera.CFrame.LookVector
+				end
+
+				if UIS:IsKeyDown(
+					Enum.KeyCode.A
+				) then
+					direction -=
+						currentCamera.CFrame.RightVector
+				end
+
+				if UIS:IsKeyDown(
+					Enum.KeyCode.D
+				) then
+					direction +=
+						currentCamera.CFrame.RightVector
+				end
+
+				if UIS:IsKeyDown(
+					Enum.KeyCode.Space
+				) then
+					direction +=
+						Vector3.new(0,1,0)
+				end
+
+				if UIS:IsKeyDown(
+					Enum.KeyCode.LeftControl
+				) then
+					direction -=
+						Vector3.new(0,1,0)
+				end
+
+				if direction.Magnitude > 0 then
+
+					direction =
+						direction.Unit *
+						flySpeed
+				end
+
+				bodyVelocity.Velocity =
+					direction
+
+				bodyGyro.CFrame =
+					CFrame.lookAt(
+						root.Position,
+						root.Position +
+						currentCamera.CFrame.LookVector
+					)
+			end
+		)
+
+	return true
+end
+
+flyButton.MouseButton1Click:Connect(function()
+
+	if flyEnabled then
+
+		stopFly()
+
+		flyButton.Text =
+			"Fly: OFF"
+
+		flyButton.BackgroundColor3 =
+			Color3.fromRGB(55,55,55)
+
+	else
+
+		if startFly() then
+
+			flyButton.Text =
+				"Fly: ON"
+
+			flyButton.BackgroundColor3 =
+				Color3.fromRGB(0,170,80)
+		end
+	end
+end)
+
+--==================================================
+-- NOCLIP
+--==================================================
+
+local noclipConnection
+
+local function applyNoclip()
+
+	local character =
+		player.Character
+
+	if not character then
+		return
+	end
+
+	for _,object in ipairs(
+		character:GetDescendants()
+	) do
+
+		if object:IsA("BasePart") then
+
+			object.CanCollide =
+				not noclipEnabled
+		end
+	end
+end
+
+noclipButton.MouseButton1Click:Connect(function()
+
+	noclipEnabled =
+		not noclipEnabled
+
+	noclipButton.Text =
+		"Noclip: "..
+		(noclipEnabled and "ON" or "OFF")
+
+	noclipButton.BackgroundColor3 =
+		noclipEnabled
+		and Color3.fromRGB(0,170,80)
+		or Color3.fromRGB(55,55,55)
+
+	if noclipEnabled then
+
+		if noclipConnection then
+			noclipConnection:Disconnect()
+		end
+
+		noclipConnection =
+			RunService.Stepped:Connect(
+				applyNoclip
+			)
+
+	else
+
+		if noclipConnection then
+
+			noclipConnection:Disconnect()
+			noclipConnection = nil
+		end
+
+		applyNoclip()
+	end
+end)
+
+--==================================================
+-- PLAYER EVENTS
+--==================================================
+
+Players.PlayerAdded:Connect(function(target)
+
+	target.CharacterAdded:Connect(function()
+
+		task.wait(0.5)
+
+		if espEnabled or
+			distanceEnabled then
+
+			createESP(target)
+		end
+	end)
+end)
+
+Players.PlayerRemoving:Connect(function(target)
+
+	if target.Character then
+		clearESP(target.Character)
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+
+	stopFly()
+
+	flyButton.Text =
+		"Fly: OFF"
+
+	flyButton.BackgroundColor3 =
+		Color3.fromRGB(55,55,55)
+
+	if noclipEnabled then
+
+		task.wait(0.3)
+		applyNoclip()
+	end
+
+	if teleportToolEnabled then
+
+		task.wait(0.3)
+		createTeleportTool()
+	end
+end)
+
+--==================================================
+-- MENU SHOW / HIDE
+--==================================================
+
+local menuVisible = true
+
+menuButton.MouseButton1Click:Connect(function()
+
+	menuVisible =
+		not menuVisible
+
+	frame.Visible =
+		menuVisible
+end)
+
+--==================================================
+-- DRAG MENU BUTTON
+--==================================================
+
+local dragging = false
+local dragStart
+local startPosition
+
+menuButton.InputBegan:Connect(function(input)
+
+	if input.UserInputType ==
+		Enum.UserInputType.MouseButton1 then
+
+		dragging = true
+		dragStart = input.Position
+		startPosition =
+			menuButton.Position
+	end
+end)
+
+menuButton.InputEnded:Connect(function(input)
+
+	if input.UserInputType ==
+		Enum.UserInputType.MouseButton1 then
+
+		dragging = false
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+
+	if dragging and
+		input.UserInputType ==
+		Enum.UserInputType.MouseMovement then
+
+		local delta =
+			input.Position -
+			dragStart
+
+		menuButton.Position =
+			UDim2.new(
+				startPosition.X.Scale,
+				startPosition.X.Offset +
+					delta.X,
+
+				startPosition.Y.Scale,
+				startPosition.Y.Offset +
+					delta.Y
+			)
+	end
+end)
+
+--==================================================
+-- START
+--==================================================
+
+showPage("MAIN")v
