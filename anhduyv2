@@ -18,6 +18,7 @@ local infiniteJumpEnabled = false
 local fullBrightEnabled = false
 local noFogEnabled = false
 local aimEnabled = false
+local fpsEnabled = true
 local teleportToolEnabled = false
 
 local flySpeed = 50
@@ -259,69 +260,35 @@ end)
 -- FLY SPEED
 --==================================================
 
-local speedLabel =
-	Instance.new("TextLabel")
-
-speedLabel.Size =
-	UDim2.new(0.92,0,0,30)
-
-speedLabel.Position =
-	UDim2.new(0.04,0,0,165)
-
-speedLabel.Text =
-	"Tốc độ Fly: 50"
-
-speedLabel.TextColor3 =
-	Color3.new(1,1,1)
-
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.new(0.92,0,0,30)
+speedLabel.Position = UDim2.new(0.04,0,0,165)
+speedLabel.Text = "Tốc độ Fly: 50"
+speedLabel.TextColor3 = Color3.new(1,1,1)
 speedLabel.TextSize = 13
-speedLabel.Font =
-	Enum.Font.GothamBold
-
+speedLabel.Font = Enum.Font.GothamBold
 speedLabel.BackgroundTransparency = 1
 speedLabel.Parent = pages.MAIN
 
-local speedBar =
-	Instance.new("Frame")
-
-speedBar.Size =
-	UDim2.new(0.82,0,0,8)
-
-speedBar.Position =
-	UDim2.new(0.09,0,0,200)
-
-speedBar.BackgroundColor3 =
-	Color3.fromRGB(70,70,70)
-
+local speedBar = Instance.new("Frame")
+speedBar.Size = UDim2.new(0.82,0,0,8)
+speedBar.Position = UDim2.new(0.09,0,0,200)
+speedBar.BackgroundColor3 = Color3.fromRGB(70,70,70)
 speedBar.BorderSizePixel = 0
 speedBar.Parent = pages.MAIN
 
-local speedCorner =
-	Instance.new("UICorner")
-
-speedCorner.CornerRadius =
-	UDim.new(1,0)
-
+local speedCorner = Instance.new("UICorner")
+speedCorner.CornerRadius = UDim.new(1,0)
 speedCorner.Parent = speedBar
 
-local speedFill =
-	Instance.new("Frame")
-
-speedFill.Size =
-	UDim2.new(flySpeed/500,0,1,0)
-
-speedFill.BackgroundColor3 =
-	Color3.fromRGB(35,120,255)
-
+local speedFill = Instance.new("Frame")
+speedFill.Size = UDim2.new(flySpeed/500,0,1,0)
+speedFill.BackgroundColor3 = Color3.fromRGB(35,120,255)
 speedFill.BorderSizePixel = 0
 speedFill.Parent = speedBar
 
-local speedFillCorner =
-	Instance.new("UICorner")
-
-speedFillCorner.CornerRadius =
-	UDim.new(1,0)
-
+local speedFillCorner = Instance.new("UICorner")
+speedFillCorner.CornerRadius = UDim.new(1,0)
 speedFillCorner.Parent = speedFill
 
 local speedDragging = false
@@ -337,10 +304,7 @@ local function updateSpeed(x)
 		)
 
 	flySpeed =
-		math.max(
-			1,
-			math.floor(percent*500)
-		)
+		math.max(1,math.floor(percent*500))
 
 	speedLabel.Text =
 		"Tốc độ Fly: "..flySpeed
@@ -624,17 +588,17 @@ local playerBox =
 		10
 	)
 
-local teleportToolButton =
-	createButton(
-		pages.TELEPORT,
-		"Teleport Tool: OFF",
-		62
-	)
-
 local teleportButton =
 	createButton(
 		pages.TELEPORT,
 		"Teleport",
+		62
+	)
+
+local teleportToolButton =
+	createButton(
+		pages.TELEPORT,
+		"Teleport Tool: OFF",
 		114
 	)
 
@@ -778,7 +742,7 @@ end)
 -- TELEPORT TOOL
 --==================================================
 
-local teleportTool = nil
+local teleportTool
 
 local function removeTeleportTool()
 
@@ -795,9 +759,7 @@ local function createTeleportTool()
 	local tool =
 		Instance.new("Tool")
 
-	tool.Name =
-		"Teleport"
-
+	tool.Name = "Teleport"
 	tool.RequiresHandle = false
 	tool.CanBeDropped = false
 
@@ -893,6 +855,17 @@ local noFogButton =
 		62
 	)
 
+local fpsButton =
+	createButton(
+		pages.VISUAL,
+		"FPS: ON",
+		114
+	)
+
+--==================================================
+-- FULL BRIGHT
+--==================================================
+
 fullBrightButton.MouseButton1Click:Connect(function()
 
 	fullBrightEnabled =
@@ -930,6 +903,10 @@ fullBrightButton.MouseButton1Click:Connect(function()
 			Color3.fromRGB(55,55,55)
 	end
 end)
+
+--==================================================
+-- NO FOG
+--==================================================
 
 noFogButton.MouseButton1Click:Connect(function()
 
@@ -974,7 +951,7 @@ fovLabel.Size =
 	UDim2.new(0.92,0,0,28)
 
 fovLabel.Position =
-	UDim2.new(0.04,0,0,115)
+	UDim2.new(0.04,0,0,165)
 
 fovLabel.Text =
 	"FOV: "..math.floor(defaultFOV)
@@ -997,7 +974,7 @@ fovBar.Size =
 	UDim2.new(0.82,0,0,8)
 
 fovBar.Position =
-	UDim2.new(0.09,0,0,148)
+	UDim2.new(0.09,0,0,198)
 
 fovBar.BackgroundColor3 =
 	Color3.fromRGB(70,70,70)
@@ -1017,9 +994,7 @@ local fovPercent =
 	)
 
 fovFill.Size =
-	UDim2.new(
-		fovPercent,0,1,0
-	)
+	UDim2.new(fovPercent,0,1,0)
 
 fovFill.BackgroundColor3 =
 	Color3.fromRGB(35,120,255)
@@ -1061,9 +1036,7 @@ local function updateFOV(x)
 		"FOV: "..currentFOV
 
 	fovFill.Size =
-		UDim2.new(
-			percent,0,1,0
-		)
+		UDim2.new(percent,0,1,0)
 end
 
 fovBar.InputBegan:Connect(function(input)
@@ -1096,7 +1069,7 @@ UIS.InputEnded:Connect(function(input)
 end)
 
 --==================================================
--- FPS
+-- FPS DISPLAY
 --==================================================
 
 local fpsLabel =
@@ -1106,7 +1079,7 @@ fpsLabel.Size =
 	UDim2.new(0.92,0,0,30)
 
 fpsLabel.Position =
-	UDim2.new(0.04,0,0,170)
+	UDim2.new(0.04,0,0,220)
 
 fpsLabel.Text =
 	"FPS: 0"
@@ -1119,8 +1092,26 @@ fpsLabel.Font =
 	Enum.Font.GothamBold
 
 fpsLabel.BackgroundTransparency = 1
+fpsLabel.Visible = true
 fpsLabel.Parent =
 	pages.VISUAL
+
+fpsButton.MouseButton1Click:Connect(function()
+
+	fpsEnabled =
+		not fpsEnabled
+
+	fpsButton.Text =
+		"FPS: "..(fpsEnabled and "ON" or "OFF")
+
+	fpsButton.BackgroundColor3 =
+		fpsEnabled
+		and Color3.fromRGB(0,170,80)
+		or Color3.fromRGB(55,55,55)
+
+	fpsLabel.Visible =
+		fpsEnabled
+end)
 
 local fpsTimer = 0
 local fpsFrames = 0
@@ -1132,11 +1123,13 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if fpsTimer >= 0.5 then
 
-		fpsLabel.Text =
-			"FPS: "..
+		local fps =
 			math.floor(
-				fpsFrames/fpsTimer
+				fpsFrames / fpsTimer
 			)
+
+		fpsLabel.Text =
+			"FPS: "..fps
 
 		fpsTimer = 0
 		fpsFrames = 0
@@ -1252,11 +1245,10 @@ local function getClosestPlayerInCircle()
 					)
 
 				local head =
-					character:FindFirstChild(
-						"Head"
-					)
+					character:FindFirstChild("Head")
 
-				if humanoid and head and
+				if humanoid and
+					head and
 					humanoid.Health > 0 then
 
 					local screenPosition,
@@ -1625,7 +1617,6 @@ noclipButton.MouseButton1Click:Connect(function()
 	else
 
 		if noclipConnection then
-
 			noclipConnection:Disconnect()
 			noclipConnection = nil
 		end
