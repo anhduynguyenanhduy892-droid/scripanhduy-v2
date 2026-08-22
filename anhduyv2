@@ -2,7 +2,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
-local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -35,17 +34,79 @@ local oldClockTime = Lighting.ClockTime
 local oldFogEnd = Lighting.FogEnd
 
 --==================================================
--- GUI
+-- KEY GUI
+--==================================================
+
+local keyGui = Instance.new("ScreenGui")
+keyGui.Name = "ChameleonKey"
+keyGui.ResetOnSpawn = false
+keyGui.Parent = player:WaitForChild("PlayerGui")
+
+local keyFrame = Instance.new("Frame")
+keyFrame.Size = UDim2.fromOffset(320,180)
+keyFrame.Position = UDim2.new(0.5,-160,0.5,-90)
+keyFrame.BackgroundColor3 = Color3.fromRGB(28,28,28)
+keyFrame.BorderSizePixel = 0
+keyFrame.Parent = keyGui
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0,18)
+keyCorner.Parent = keyFrame
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1,0,0,45)
+keyTitle.BackgroundColor3 = Color3.fromRGB(35,120,255)
+keyTitle.BorderSizePixel = 0
+keyTitle.Text = "CHAMELEON DEBUG"
+keyTitle.TextColor3 = Color3.new(1,1,1)
+keyTitle.TextSize = 16
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.Parent = keyFrame
+
+local keyTitleCorner = Instance.new("UICorner")
+keyTitleCorner.CornerRadius = UDim.new(0,18)
+keyTitleCorner.Parent = keyTitle
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(0.85,0,0,42)
+keyBox.Position = UDim2.new(0.075,0,0,58)
+keyBox.PlaceholderText = "Nhập Key"
+keyBox.Text = ""
+keyBox.TextColor3 = Color3.new(1,1,1)
+keyBox.TextSize = 14
+keyBox.Font = Enum.Font.Gotham
+keyBox.BackgroundColor3 = Color3.fromRGB(50,50,50)
+keyBox.BorderSizePixel = 0
+keyBox.Parent = keyFrame
+
+local keyBoxCorner = Instance.new("UICorner")
+keyBoxCorner.CornerRadius = UDim.new(0,10)
+keyBoxCorner.Parent = keyBox
+
+local keyButton = Instance.new("TextButton")
+keyButton.Size = UDim2.new(0.5,0,0,38)
+keyButton.Position = UDim2.new(0.25,0,0,115)
+keyButton.Text = "XÁC NHẬN"
+keyButton.TextColor3 = Color3.new(1,1,1)
+keyButton.TextSize = 13
+keyButton.Font = Enum.Font.GothamBold
+keyButton.BackgroundColor3 = Color3.fromRGB(35,120,255)
+keyButton.BorderSizePixel = 0
+keyButton.Parent = keyFrame
+
+local keyButtonCorner = Instance.new("UICorner")
+keyButtonCorner.CornerRadius = UDim.new(0,10)
+keyButtonCorner.Parent = keyButton
+
+--==================================================
+-- MAIN GUI
 --==================================================
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "ChameleonDebug"
 gui.ResetOnSpawn = false
+gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
-
---==================================================
--- MENU BUTTON
---==================================================
 
 local menuButton = Instance.new("TextButton")
 menuButton.Size = UDim2.fromOffset(60,60)
@@ -56,16 +117,11 @@ menuButton.TextSize = 13
 menuButton.Font = Enum.Font.GothamBold
 menuButton.BackgroundColor3 = Color3.fromRGB(35,120,255)
 menuButton.BorderSizePixel = 0
-menuButton.Visible = false
 menuButton.Parent = gui
 
 local menuCorner = Instance.new("UICorner")
 menuCorner.CornerRadius = UDim.new(1,0)
 menuCorner.Parent = menuButton
-
---==================================================
--- MAIN FRAME
---==================================================
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.fromOffset(320,420)
@@ -78,10 +134,6 @@ frame.Parent = gui
 local frameCorner = Instance.new("UICorner")
 frameCorner.CornerRadius = UDim.new(0,18)
 frameCorner.Parent = frame
-
---==================================================
--- TITLE
---==================================================
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1,0,0,42)
@@ -113,9 +165,8 @@ local tabNames = {
 
 for i,name in ipairs(tabNames) do
 	local button = Instance.new("TextButton")
-
 	button.Size = UDim2.new(0.22,0,0,32)
-	button.Position = UDim2.new(0.02 + (i-1)*0.245,0,0,52)
+	button.Position = UDim2.new(0.02+(i-1)*0.245,0,0,52)
 	button.Text = name
 	button.TextColor3 = Color3.new(1,1,1)
 	button.TextSize = 10
@@ -161,12 +212,11 @@ for name,button in pairs(tabs) do
 end
 
 --==================================================
--- BUTTON CREATOR
+-- BUTTON
 --==================================================
 
 local function createButton(parent,text,y)
 	local button = Instance.new("TextButton")
-
 	button.Size = UDim2.new(0.92,0,0,42)
 	button.Position = UDim2.new(0.04,0,0,y)
 	button.Text = text
@@ -186,7 +236,6 @@ end
 
 local function toggleVisual(button,name,state)
 	button.Text = name .. (state and "ON" or "OFF")
-
 	button.BackgroundColor3 =
 		state
 		and Color3.fromRGB(0,170,80)
@@ -199,11 +248,7 @@ end
 
 local flyButton = createButton(pages.MAIN,"Fly: OFF",10)
 local noclipButton = createButton(pages.MAIN,"Noclip: OFF",62)
-local infiniteJumpButton = createButton(
-	pages.MAIN,
-	"Infinite Jump: OFF",
-	114
-)
+local infiniteJumpButton = createButton(pages.MAIN,"Infinite Jump: OFF",114)
 
 --==================================================
 -- WALK SPEED
@@ -246,14 +291,10 @@ local function updateWalkSpeed(x)
 	local percent = math.clamp(
 		(x-walkSpeedBar.AbsolutePosition.X) /
 		walkSpeedBar.AbsoluteSize.X,
-		0,
-		1
+		0,1
 	)
 
-	walkSpeed = math.max(
-		1,
-		math.floor(percent*500)
-	)
+	walkSpeed = math.max(1,math.floor(percent*500))
 
 	walkSpeedLabel.Text =
 		"Tốc độ di chuyển: "..walkSpeed
@@ -263,9 +304,7 @@ local function updateWalkSpeed(x)
 end
 
 walkSpeedBar.InputBegan:Connect(function(input)
-	if input.UserInputType ==
-		Enum.UserInputType.MouseButton1 then
-
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		walkDragging = true
 		updateWalkSpeed(input.Position.X)
 	end
@@ -312,14 +351,10 @@ local function updateSpeed(x)
 	local percent = math.clamp(
 		(x-speedBar.AbsolutePosition.X) /
 		speedBar.AbsoluteSize.X,
-		0,
-		1
+		0,1
 	)
 
-	flySpeed = math.max(
-		1,
-		math.floor(percent*500)
-	)
+	flySpeed = math.max(1,math.floor(percent*500))
 
 	speedLabel.Text =
 		"Tốc độ Fly: "..flySpeed
@@ -329,42 +364,21 @@ local function updateSpeed(x)
 end
 
 speedBar.InputBegan:Connect(function(input)
-	if input.UserInputType ==
-		Enum.UserInputType.MouseButton1 then
-
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		speedDragging = true
 		updateSpeed(input.Position.X)
 	end
 end)
 
 --==================================================
--- ESP PAGE
+-- ESP
 --==================================================
 
 local espButton = createButton(pages.ESP,"ESP: OFF",10)
-local distanceButton = createButton(
-	pages.ESP,
-	"Khoảng cách: OFF",
-	62
-)
-
-local tracerButton = createButton(
-	pages.ESP,
-	"Tracer: OFF",
-	114
-)
-
-local headHitboxButton = createButton(
-	pages.ESP,
-	"Head Hitbox: OFF",
-	166
-)
-
-local monkeyButton = createButton(
-	pages.ESP,
-	"Khỉ ESP: OFF",
-	218
-)
+local distanceButton = createButton(pages.ESP,"Khoảng cách: OFF",62)
+local tracerButton = createButton(pages.ESP,"Tracer: OFF",114)
+local headHitboxButton = createButton(pages.ESP,"Head Hitbox: OFF",166)
+local monkeyButton = createButton(pages.ESP,"Khỉ ESP: OFF",218)
 
 local highlights = {}
 local distanceLabels = {}
@@ -372,11 +386,8 @@ local tracers = {}
 local headVisuals = {}
 local monkeyObjects = {}
 
---==================================================
--- ESP
---==================================================
-
 local function clearESP(character)
+	if not character then return end
 
 	if highlights[character] then
 		highlights[character]:Destroy()
@@ -390,70 +401,76 @@ local function clearESP(character)
 end
 
 local function createESP(target)
-
-	if target == player then return end
+	if not target or target == player then return end
+	if not espEnabled and not distanceEnabled then return end
 
 	local character = target.Character
-
 	if not character then return end
 
-	if espEnabled and
-		not highlights[character] then
+	local humanoid =
+		character:FindFirstChildOfClass("Humanoid")
+
+	local root =
+		character:FindFirstChild("HumanoidRootPart")
+
+	if not humanoid or not root then
+		return
+	end
+
+	if espEnabled and not highlights[character] then
 
 		local highlight = Instance.new("Highlight")
-
 		highlight.Name = "ChameleonDebugESP"
 		highlight.Adornee = character
-		highlight.FillColor =
-			Color3.fromRGB(255,70,70)
-
-		highlight.OutlineColor =
-			Color3.new(1,1,1)
-
+		highlight.FillColor = Color3.fromRGB(255,70,70)
+		highlight.OutlineColor = Color3.new(1,1,1)
 		highlight.FillTransparency = 0.65
+		highlight.OutlineTransparency = 0
+		highlight.DepthMode =
+			Enum.HighlightDepthMode.AlwaysOnTop
 		highlight.Parent = character
 
 		highlights[character] = highlight
 	end
 
-	if distanceEnabled and
-		not distanceLabels[character] then
+	if distanceEnabled and not distanceLabels[character] then
 
-		local head =
-			character:FindFirstChild("Head")
+		local head = character:FindFirstChild("Head")
 
-		if not head then return end
+		if head then
 
-		local billboard =
-			Instance.new("BillboardGui")
+			local billboard = Instance.new("BillboardGui")
+			billboard.Name = "ChameleonDistance"
+			billboard.Size = UDim2.fromOffset(180,30)
+			billboard.StudsOffset = Vector3.new(0,3,0)
+			billboard.AlwaysOnTop = true
+			billboard.Adornee = head
+			billboard.Parent = head
 
-		billboard.Size =
-			UDim2.fromOffset(180,30)
+			local text = Instance.new("TextLabel")
+			text.Size = UDim2.fromScale(1,1)
+			text.BackgroundTransparency = 1
+			text.TextColor3 = Color3.new(1,1,1)
+			text.TextStrokeTransparency = 0
+			text.TextSize = 13
+			text.Font = Enum.Font.GothamBold
+			text.Text = target.Name.." | 0 studs"
+			text.Parent = billboard
 
-		billboard.StudsOffset =
-			Vector3.new(0,3,0)
+			distanceLabels[character] = billboard
+		end
+	end
+end
 
-		billboard.AlwaysOnTop = true
-		billboard.Parent = head
-
-		local text =
-			Instance.new("TextLabel")
-
-		text.Size = UDim2.fromScale(1,1)
-		text.BackgroundTransparency = 1
-		text.TextColor3 = Color3.new(1,1,1)
-		text.TextStrokeTransparency = 0
-		text.TextSize = 13
-		text.Font = Enum.Font.GothamBold
-		text.Text = target.Name
-		text.Parent = billboard
-
-		distanceLabels[character] = billboard
+local function refreshESP()
+	for _,target in ipairs(Players:GetPlayers()) do
+		if target ~= player then
+			createESP(target)
+		end
 	end
 end
 
 espButton.MouseButton1Click:Connect(function()
-
 	espEnabled = not espEnabled
 
 	toggleVisual(
@@ -463,24 +480,18 @@ espButton.MouseButton1Click:Connect(function()
 	)
 
 	if not espEnabled then
-
-		for character,highlight in
-			pairs(highlights) do
-
-			highlight:Destroy()
+		for character,highlight in pairs(highlights) do
+			if highlight then
+				highlight:Destroy()
+			end
 			highlights[character] = nil
 		end
-	end
-
-	for _,target in
-		ipairs(Players:GetPlayers()) do
-
-		createESP(target)
+	else
+		refreshESP()
 	end
 end)
 
 distanceButton.MouseButton1Click:Connect(function()
-
 	distanceEnabled = not distanceEnabled
 
 	toggleVisual(
@@ -490,19 +501,14 @@ distanceButton.MouseButton1Click:Connect(function()
 	)
 
 	if not distanceEnabled then
-
-		for character,billboard in
-			pairs(distanceLabels) do
-
-			billboard:Destroy()
+		for character,billboard in pairs(distanceLabels) do
+			if billboard then
+				billboard:Destroy()
+			end
 			distanceLabels[character] = nil
 		end
-	end
-
-	for _,target in
-		ipairs(Players:GetPlayers()) do
-
-		createESP(target)
+	else
+		refreshESP()
 	end
 end)
 
@@ -511,53 +517,30 @@ end)
 --==================================================
 
 local tracerPoint = Instance.new("Frame")
-
-tracerPoint.Size =
-	UDim2.fromOffset(10,10)
-
-tracerPoint.AnchorPoint =
-	Vector2.new(0.5,0.5)
-
-tracerPoint.BackgroundColor3 =
-	Color3.fromRGB(35,120,255)
-
+tracerPoint.Size = UDim2.fromOffset(10,10)
+tracerPoint.AnchorPoint = Vector2.new(0.5,0.5)
+tracerPoint.BackgroundColor3 = Color3.fromRGB(35,120,255)
 tracerPoint.BorderSizePixel = 0
 tracerPoint.Visible = false
 tracerPoint.Parent = gui
 
-local tracerPointCorner =
-	Instance.new("UICorner")
-
-tracerPointCorner.CornerRadius =
-	UDim.new(1,0)
-
-tracerPointCorner.Parent =
-	tracerPoint
+local tracerPointCorner = Instance.new("UICorner")
+tracerPointCorner.CornerRadius = UDim.new(1,0)
+tracerPointCorner.Parent = tracerPoint
 
 local function getTracerStart()
-
 	local viewport = camera.ViewportSize
-
-	return Vector2.new(
-		viewport.X/2,
-		viewport.Y-10
-	)
+	return Vector2.new(viewport.X/2,viewport.Y-10)
 end
 
 local function createTracer(target)
-
 	if target == player then return end
 	if tracers[target] then return end
 
 	local line = Instance.new("Frame")
-
 	line.Name = "TracerLine"
-	line.AnchorPoint =
-		Vector2.new(0.5,0.5)
-
-	line.BackgroundColor3 =
-		Color3.fromRGB(35,120,255)
-
+	line.AnchorPoint = Vector2.new(0.5,0.5)
+	line.BackgroundColor3 = Color3.fromRGB(35,120,255)
 	line.BorderSizePixel = 0
 	line.Visible = false
 	line.Parent = gui
@@ -566,41 +549,30 @@ local function createTracer(target)
 end
 
 local function removeTracer(target)
-
 	if tracers[target] then
 		tracers[target]:Destroy()
 		tracers[target] = nil
 	end
 end
 
-local function updateTracer(
-	line,
-	startPos,
-	endPos
-)
-
+local function updateTracer(line,startPos,endPos)
 	local delta = endPos-startPos
 	local length = delta.Magnitude
 
 	if length <= 0 then return end
 
-	line.Position =
-		UDim2.fromOffset(
-			(startPos.X+endPos.X)/2,
-			(startPos.Y+endPos.Y)/2
-		)
+	line.Position = UDim2.fromOffset(
+		(startPos.X+endPos.X)/2,
+		(startPos.Y+endPos.Y)/2
+	)
 
-	line.Size =
-		UDim2.fromOffset(length,2)
-
-	line.Rotation =
-		math.deg(
-			math.atan2(delta.Y,delta.X)
-		)
+	line.Size = UDim2.fromOffset(length,2)
+	line.Rotation = math.deg(
+		math.atan2(delta.Y,delta.X)
+	)
 end
 
 tracerButton.MouseButton1Click:Connect(function()
-
 	tracerEnabled = not tracerEnabled
 
 	toggleVisual(
@@ -609,21 +581,15 @@ tracerButton.MouseButton1Click:Connect(function()
 		tracerEnabled
 	)
 
-	tracerPoint.Visible =
-		tracerEnabled
+	tracerPoint.Visible = tracerEnabled
 
 	if tracerEnabled then
-
-		for _,target in
-			ipairs(Players:GetPlayers()) do
-
+		for _,target in ipairs(Players:GetPlayers()) do
 			if target ~= player then
 				createTracer(target)
 			end
 		end
-
 	else
-
 		for target in pairs(tracers) do
 			removeTracer(target)
 		end
@@ -631,53 +597,34 @@ tracerButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- HEAD HITBOX VISUAL
+-- HEAD HITBOX
 --==================================================
 
 local function removeHeadVisual(target)
-
 	if headVisuals[target] then
-
 		headVisuals[target]:Destroy()
 		headVisuals[target] = nil
 	end
 end
 
 local function createHeadVisual(target)
-
 	if target == player then return end
 
 	local character = target.Character
-
 	if not character then return end
 
-	local head =
-		character:FindFirstChild("Head")
-
+	local head = character:FindFirstChild("Head")
 	if not head then return end
 
 	removeHeadVisual(target)
 
-	local visual =
-		Instance.new("Part")
-
-	visual.Name =
-		"DebugHeadHitbox"
-
-	visual.Size =
-		head.Size +
-		Vector3.new(1,1,1)
-
-	visual.CFrame =
-		head.CFrame
-
+	local visual = Instance.new("Part")
+	visual.Name = "DebugHeadHitbox"
+	visual.Size = head.Size + Vector3.new(1,1,1)
+	visual.CFrame = head.CFrame
 	visual.Transparency = 0.75
-	visual.Color =
-		Color3.fromRGB(255,220,0)
-
-	visual.Material =
-		Enum.Material.ForceField
-
+	visual.Color = Color3.fromRGB(255,220,0)
+	visual.Material = Enum.Material.ForceField
 	visual.CanCollide = false
 	visual.CanTouch = false
 	visual.CanQuery = false
@@ -685,9 +632,7 @@ local function createHeadVisual(target)
 	visual.Anchored = false
 	visual.Parent = workspace
 
-	local weld =
-		Instance.new("WeldConstraint")
-
+	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = visual
 	weld.Part1 = head
 	weld.Parent = visual
@@ -696,9 +641,7 @@ local function createHeadVisual(target)
 end
 
 headHitboxButton.MouseButton1Click:Connect(function()
-
-	headHitboxEnabled =
-		not headHitboxEnabled
+	headHitboxEnabled = not headHitboxEnabled
 
 	toggleVisual(
 		headHitboxButton,
@@ -707,15 +650,10 @@ headHitboxButton.MouseButton1Click:Connect(function()
 	)
 
 	if headHitboxEnabled then
-
-		for _,target in
-			ipairs(Players:GetPlayers()) do
-
+		for _,target in ipairs(Players:GetPlayers()) do
 			createHeadVisual(target)
 		end
-
 	else
-
 		for target in pairs(headVisuals) do
 			removeHeadVisual(target)
 		end
@@ -727,7 +665,6 @@ end)
 --==================================================
 
 local function IsMonkey(obj)
-
 	if not obj:IsA("Model") then
 		return false
 	end
@@ -736,55 +673,35 @@ local function IsMonkey(obj)
 		return false
 	end
 
-	return obj:FindFirstChildOfClass("Humanoid")
-		~= nil
+	return obj:FindFirstChildOfClass("Humanoid") ~= nil
 end
 
 local function AddMonkeyESP(monkey)
-
 	if not monkeyESPEnabled then return end
 	if not IsMonkey(monkey) then return end
+	if monkey:FindFirstChild("MonkeyESP") then return end
 
-	if monkey:FindFirstChild("MonkeyESP") then
-		return
-	end
-
-	local highlight =
-		Instance.new("Highlight")
-
+	local highlight = Instance.new("Highlight")
 	highlight.Name = "MonkeyESP"
 	highlight.FillTransparency = 0.45
 	highlight.OutlineTransparency = 0
 	highlight.DepthMode =
 		Enum.HighlightDepthMode.AlwaysOnTop
-
 	highlight.Parent = monkey
 
-	local billboard =
-		Instance.new("BillboardGui")
-
+	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "MonkeyESP"
-	billboard.Size =
-		UDim2.new(0,180,0,45)
-
-	billboard.StudsOffset =
-		Vector3.new(0,4,0)
-
+	billboard.Size = UDim2.new(0,180,0,45)
+	billboard.StudsOffset = Vector3.new(0,4,0)
 	billboard.AlwaysOnTop = true
 	billboard.Parent = monkey
 
-	local text =
-		Instance.new("TextLabel")
-
-	text.Size =
-		UDim2.fromScale(1,1)
-
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1,1)
 	text.BackgroundTransparency = 1
 	text.Text = "KHỈ GIẾT NGƯỜI"
 	text.TextScaled = true
-	text.TextColor3 =
-		Color3.new(1,1,1)
-
+	text.TextColor3 = Color3.new(1,1,1)
 	text.TextStrokeTransparency = 0
 	text.Parent = billboard
 
@@ -792,7 +709,6 @@ local function AddMonkeyESP(monkey)
 end
 
 local function RemoveMonkeyESP(obj)
-
 	if obj:FindFirstChild("MonkeyESP") then
 		obj.MonkeyESP:Destroy()
 	end
@@ -801,27 +717,20 @@ local function RemoveMonkeyESP(obj)
 end
 
 local function StartMonkeyESP()
-
-	for _,obj in
-		ipairs(workspace:GetDescendants()) do
-
+	for _,obj in ipairs(workspace:GetDescendants()) do
 		AddMonkeyESP(obj)
 	end
 end
 
 workspace.DescendantAdded:Connect(function(obj)
-
 	if monkeyESPEnabled then
-
 		task.wait(0.1)
 		AddMonkeyESP(obj)
 	end
 end)
 
 monkeyButton.MouseButton1Click:Connect(function()
-
-	monkeyESPEnabled =
-		not monkeyESPEnabled
+	monkeyESPEnabled = not monkeyESPEnabled
 
 	toggleVisual(
 		monkeyButton,
@@ -830,11 +739,8 @@ monkeyButton.MouseButton1Click:Connect(function()
 	)
 
 	if monkeyESPEnabled then
-
 		StartMonkeyESP()
-
 	else
-
 		for obj in pairs(monkeyObjects) do
 			RemoveMonkeyESP(obj)
 		end
@@ -842,154 +748,93 @@ monkeyButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- TELEPORT PAGE
+-- TELEPORT
 --==================================================
 
-local playerBox =
-	createButton(
-		pages.TELEPORT,
-		"Chọn người chơi",
-		10
-	)
+local playerBox = createButton(
+	pages.TELEPORT,
+	"Chọn người chơi",
+	10
+)
 
-local teleportButton =
-	createButton(
-		pages.TELEPORT,
-		"Teleport",
-		62
-	)
+local teleportButton = createButton(
+	pages.TELEPORT,
+	"Teleport",
+	62
+)
 
-local teleportToolButton =
-	createButton(
-		pages.TELEPORT,
-		"Teleport Tool: OFF",
-		114
-	)
+local teleportToolButton = createButton(
+	pages.TELEPORT,
+	"Teleport Tool: OFF",
+	114
+)
 
-local playerList =
-	Instance.new("ScrollingFrame")
-
-playerList.Size =
-	UDim2.new(0.92,0,0,180)
-
-playerList.Position =
-	UDim2.new(0.04,0,0,167)
-
-playerList.BackgroundColor3 =
-	Color3.fromRGB(40,40,40)
-
+local playerList = Instance.new("ScrollingFrame")
+playerList.Size = UDim2.new(0.92,0,0,180)
+playerList.Position = UDim2.new(0.04,0,0,167)
+playerList.BackgroundColor3 = Color3.fromRGB(40,40,40)
 playerList.BorderSizePixel = 0
 playerList.ScrollBarThickness = 4
 playerList.Visible = false
 playerList.Parent = pages.TELEPORT
 
-local listCorner =
-	Instance.new("UICorner")
+local listCorner = Instance.new("UICorner")
+listCorner.CornerRadius = UDim.new(0,10)
+listCorner.Parent = playerList
 
-listCorner.CornerRadius =
-	UDim.new(0,10)
-
-listCorner.Parent =
-	playerList
-
-local layout =
-	Instance.new("UIListLayout")
-
-layout.Padding =
-	UDim.new(0,3)
-
-layout.Parent =
-	playerList
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0,3)
+layout.Parent = playerList
 
 local function refreshPlayers()
-
-	for _,object in
-		ipairs(playerList:GetChildren()) do
-
+	for _,object in ipairs(playerList:GetChildren()) do
 		if object:IsA("TextButton") then
 			object:Destroy()
 		end
 	end
 
-	for _,target in
-		ipairs(Players:GetPlayers()) do
-
+	for _,target in ipairs(Players:GetPlayers()) do
 		if target ~= player then
 
-			local button =
-				Instance.new("TextButton")
-
-			button.Size =
-				UDim2.new(1,-8,0,32)
-
-			button.Text =
-				target.Name
-
-			button.TextColor3 =
-				Color3.new(1,1,1)
-
+			local button = Instance.new("TextButton")
+			button.Size = UDim2.new(1,-8,0,32)
+			button.Text = target.Name
+			button.TextColor3 = Color3.new(1,1,1)
 			button.TextSize = 12
-			button.Font =
-				Enum.Font.Gotham
-
-			button.BackgroundColor3 =
-				Color3.fromRGB(60,60,60)
-
+			button.Font = Enum.Font.Gotham
+			button.BackgroundColor3 = Color3.fromRGB(60,60,60)
 			button.BorderSizePixel = 0
 			button.Parent = playerList
 
-			button.MouseButton1Click:Connect(
-				function()
-
-					selectedPlayer = target
-					playerBox.Text =
-						target.Name
-
-					playerList.Visible = false
-				end
-			)
+			button.MouseButton1Click:Connect(function()
+				selectedPlayer = target
+				playerBox.Text = target.Name
+				playerList.Visible = false
+			end)
 		end
 	end
 end
 
 playerBox.MouseButton1Click:Connect(function()
-
 	refreshPlayers()
-
-	playerList.Visible =
-		not playerList.Visible
+	playerList.Visible = not playerList.Visible
 end)
 
 teleportButton.MouseButton1Click:Connect(function()
-
 	if not selectedPlayer then return end
 
-	local character =
-		player.Character
+	local character = player.Character
+	local targetCharacter = selectedPlayer.Character
 
-	local targetCharacter =
-		selectedPlayer.Character
+	if not character or not targetCharacter then return end
 
-	if not character or
-		not targetCharacter then
-		return
-	end
-
-	local root =
-		character:FindFirstChild(
-			"HumanoidRootPart"
-		)
-
+	local root = character:FindFirstChild("HumanoidRootPart")
 	local targetRoot =
-		targetCharacter:FindFirstChild(
-			"HumanoidRootPart"
-		)
+		targetCharacter:FindFirstChild("HumanoidRootPart")
 
 	if root and targetRoot then
-
 		root.CFrame =
-			targetRoot.CFrame *
-			CFrame.new(0,0,4)
+			targetRoot.CFrame * CFrame.new(0,0,4)
 	end
 end)
 
@@ -1000,46 +845,28 @@ end)
 local teleportToolEnabled = false
 
 local function createTeleportTool()
+	local backpack = player:WaitForChild("Backpack")
 
-	local backpack =
-		player:WaitForChild("Backpack")
-
-	if backpack:FindFirstChild(
-		"Teleport Tool"
-	) then
+	if backpack:FindFirstChild("Teleport Tool") then
 		return
 	end
 
-	local tool =
-		Instance.new("Tool")
-
-	tool.Name =
-		"Teleport Tool"
-
+	local tool = Instance.new("Tool")
+	tool.Name = "Teleport Tool"
 	tool.RequiresHandle = false
 	tool.CanBeDropped = false
 
 	tool.Activated:Connect(function()
+		local mouse = player:GetMouse()
 
-		local mouse =
-			player:GetMouse()
+		if not mouse or not mouse.Hit then return end
 
-		if not mouse or
-			not mouse.Hit then
-			return
-		end
-
-		local character =
-			player.Character
-
+		local character = player.Character
 		local root =
 			character and
-			character:FindFirstChild(
-				"HumanoidRootPart"
-			)
+			character:FindFirstChild("HumanoidRootPart")
 
 		if root then
-
 			root.CFrame =
 				CFrame.new(
 					mouse.Hit.Position +
@@ -1052,9 +879,7 @@ local function createTeleportTool()
 end
 
 teleportToolButton.MouseButton1Click:Connect(function()
-
-	teleportToolEnabled =
-		not teleportToolEnabled
+	teleportToolEnabled = not teleportToolEnabled
 
 	toggleVisual(
 		teleportToolButton,
@@ -1068,27 +893,23 @@ teleportToolButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- VISUAL PAGE
+-- VISUAL
 --==================================================
 
-local fullBrightButton =
-	createButton(
-		pages.VISUAL,
-		"Full Bright: OFF",
-		10
-	)
+local fullBrightButton = createButton(
+	pages.VISUAL,
+	"Full Bright: OFF",
+	10
+)
 
-local noFogButton =
-	createButton(
-		pages.VISUAL,
-		"No Fog: OFF",
-		62
-	)
+local noFogButton = createButton(
+	pages.VISUAL,
+	"No Fog: OFF",
+	62
+)
 
 fullBrightButton.MouseButton1Click:Connect(function()
-
-	fullBrightEnabled =
-		not fullBrightEnabled
+	fullBrightEnabled = not fullBrightEnabled
 
 	toggleVisual(
 		fullBrightButton,
@@ -1097,30 +918,19 @@ fullBrightButton.MouseButton1Click:Connect(function()
 	)
 
 	if fullBrightEnabled then
-
-		oldBrightness =
-			Lighting.Brightness
-
-		oldClockTime =
-			Lighting.ClockTime
+		oldBrightness = Lighting.Brightness
+		oldClockTime = Lighting.ClockTime
 
 		Lighting.Brightness = 2
 		Lighting.ClockTime = 14
-
 	else
-
-		Lighting.Brightness =
-			oldBrightness
-
-		Lighting.ClockTime =
-			oldClockTime
+		Lighting.Brightness = oldBrightness
+		Lighting.ClockTime = oldClockTime
 	end
 end)
 
 noFogButton.MouseButton1Click:Connect(function()
-
-	noFogEnabled =
-		not noFogEnabled
+	noFogEnabled = not noFogEnabled
 
 	toggleVisual(
 		noFogButton,
@@ -1129,17 +939,10 @@ noFogButton.MouseButton1Click:Connect(function()
 	)
 
 	if noFogEnabled then
-
-		oldFogEnd =
-			Lighting.FogEnd
-
-		Lighting.FogEnd =
-			1000000
-
+		oldFogEnd = Lighting.FogEnd
+		Lighting.FogEnd = 1000000
 	else
-
-		Lighting.FogEnd =
-			oldFogEnd
+		Lighting.FogEnd = oldFogEnd
 	end
 end)
 
@@ -1147,115 +950,61 @@ end)
 -- FOV
 --==================================================
 
-local fovLabel =
-	Instance.new("TextLabel")
-
-fovLabel.Size =
-	UDim2.new(0.92,0,0,28)
-
-fovLabel.Position =
-	UDim2.new(0.04,0,0,115)
-
-fovLabel.Text =
-	"FOV: "..math.floor(
-		camera.FieldOfView
-	)
-
-fovLabel.TextColor3 =
-	Color3.new(1,1,1)
-
+local fovLabel = Instance.new("TextLabel")
+fovLabel.Size = UDim2.new(0.92,0,0,28)
+fovLabel.Position = UDim2.new(0.04,0,0,115)
+fovLabel.Text = "FOV: "..math.floor(camera.FieldOfView)
+fovLabel.TextColor3 = Color3.new(1,1,1)
 fovLabel.TextSize = 13
-fovLabel.Font =
-	Enum.Font.GothamBold
-
+fovLabel.Font = Enum.Font.GothamBold
 fovLabel.BackgroundTransparency = 1
 fovLabel.Parent = pages.VISUAL
 
-local fovBar =
-	Instance.new("Frame")
-
-fovBar.Size =
-	UDim2.new(0.82,0,0,8)
-
-fovBar.Position =
-	UDim2.new(0.09,0,0,148)
-
-fovBar.BackgroundColor3 =
-	Color3.fromRGB(70,70,70)
-
+local fovBar = Instance.new("Frame")
+fovBar.Size = UDim2.new(0.82,0,0,8)
+fovBar.Position = UDim2.new(0.09,0,0,148)
+fovBar.BackgroundColor3 = Color3.fromRGB(70,70,70)
 fovBar.BorderSizePixel = 0
 fovBar.Parent = pages.VISUAL
 
-local fovCorner =
-	Instance.new("UICorner")
-
-fovCorner.CornerRadius =
-	UDim.new(1,0)
-
+local fovCorner = Instance.new("UICorner")
+fovCorner.CornerRadius = UDim.new(1,0)
 fovCorner.Parent = fovBar
 
-local fovFill =
-	Instance.new("Frame")
+local fovFill = Instance.new("Frame")
 
-local initialFOV =
-	camera.FieldOfView
-
+local initialFOV = camera.FieldOfView
 local fovPercent =
-	math.clamp(
-		(initialFOV-50)/70,
-		0,
-		1
-	)
+	math.clamp((initialFOV-50)/70,0,1)
 
-fovFill.Size =
-	UDim2.new(
-		fovPercent,0,1,0
-	)
-
-fovFill.BackgroundColor3 =
-	Color3.fromRGB(35,120,255)
-
+fovFill.Size = UDim2.new(fovPercent,0,1,0)
+fovFill.BackgroundColor3 = Color3.fromRGB(35,120,255)
 fovFill.BorderSizePixel = 0
 fovFill.Parent = fovBar
 
-local fovFillCorner =
-	Instance.new("UICorner")
-
-fovFillCorner.CornerRadius =
-	UDim.new(1,0)
-
-fovFillCorner.Parent =
-	fovFill
+local fovFillCorner = Instance.new("UICorner")
+fovFillCorner.CornerRadius = UDim.new(1,0)
+fovFillCorner.Parent = fovFill
 
 local fovDragging = false
 
 local function updateFOV(x)
-
-	local percent =
-		math.clamp(
-			(x-fovBar.AbsolutePosition.X) /
-			fovBar.AbsoluteSize.X,
-			0,
-			1
-		)
+	local percent = math.clamp(
+		(x-fovBar.AbsolutePosition.X) /
+		fovBar.AbsoluteSize.X,
+		0,1
+	)
 
 	local newFOV =
 		math.floor(50+percent*70)
 
-	camera.FieldOfView =
-		newFOV
+	camera.FieldOfView = newFOV
 
-	fovLabel.Text =
-		"FOV: "..newFOV
-
-	fovFill.Size =
-		UDim2.new(
-			percent,0,1,0
-		)
+	fovLabel.Text = "FOV: "..newFOV
+	fovFill.Size = UDim2.new(percent,0,1,0)
 end
 
 fovBar.InputBegan:Connect(function(input)
-
 	if input.UserInputType ==
 		Enum.UserInputType.MouseButton1 then
 
@@ -1268,25 +1017,13 @@ end)
 -- FPS
 --==================================================
 
-local fpsLabel =
-	Instance.new("TextLabel")
-
-fpsLabel.Size =
-	UDim2.new(0.92,0,0,30)
-
-fpsLabel.Position =
-	UDim2.new(0.04,0,0,180)
-
-fpsLabel.Text =
-	"FPS: 0"
-
-fpsLabel.TextColor3 =
-	Color3.new(1,1,1)
-
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Size = UDim2.new(0.92,0,0,30)
+fpsLabel.Position = UDim2.new(0.04,0,0,180)
+fpsLabel.Text = "FPS: 0"
+fpsLabel.TextColor3 = Color3.new(1,1,1)
 fpsLabel.TextSize = 13
-fpsLabel.Font =
-	Enum.Font.GothamBold
-
+fpsLabel.Font = Enum.Font.GothamBold
 fpsLabel.BackgroundTransparency = 1
 fpsLabel.Parent = pages.VISUAL
 
@@ -1302,7 +1039,6 @@ local bodyVelocity
 local bodyGyro
 
 local function stopFly()
-
 	flyEnabled = false
 
 	if flyConnection then
@@ -1320,15 +1056,11 @@ local function stopFly()
 		bodyGyro = nil
 	end
 
-	local character =
-		player.Character
+	local character = player.Character
 
 	if character then
-
 		local humanoid =
-			character:FindFirstChildOfClass(
-				"Humanoid"
-			)
+			character:FindFirstChildOfClass("Humanoid")
 
 		if humanoid then
 			humanoid.PlatformStand = false
@@ -1337,23 +1069,14 @@ local function stopFly()
 end
 
 local function startFly()
-
-	local character =
-		player.Character
-
-	if not character then
-		return false
-	end
+	local character = player.Character
+	if not character then return false end
 
 	local root =
-		character:FindFirstChild(
-			"HumanoidRootPart"
-		)
+		character:FindFirstChild("HumanoidRootPart")
 
 	local humanoid =
-		character:FindFirstChildOfClass(
-			"Humanoid"
-		)
+		character:FindFirstChildOfClass("Humanoid")
 
 	if not root or not humanoid then
 		return false
@@ -1362,118 +1085,69 @@ local function startFly()
 	flyEnabled = true
 	humanoid.PlatformStand = true
 
-	bodyVelocity =
-		Instance.new("BodyVelocity")
-
+	bodyVelocity = Instance.new("BodyVelocity")
 	bodyVelocity.MaxForce =
-		Vector3.new(
-			math.huge,
-			math.huge,
-			math.huge
-		)
+		Vector3.new(math.huge,math.huge,math.huge)
+	bodyVelocity.Velocity = Vector3.zero
+	bodyVelocity.Parent = root
 
-	bodyVelocity.Velocity =
-		Vector3.zero
-
-	bodyVelocity.Parent =
-		root
-
-	bodyGyro =
-		Instance.new("BodyGyro")
-
+	bodyGyro = Instance.new("BodyGyro")
 	bodyGyro.MaxTorque =
-		Vector3.new(
-			math.huge,
-			math.huge,
-			math.huge
-		)
-
+		Vector3.new(math.huge,math.huge,math.huge)
 	bodyGyro.P = 9000
 	bodyGyro.Parent = root
 
 	flyConnection =
-		RunService.RenderStepped:Connect(
-			function()
+		RunService.RenderStepped:Connect(function()
 
-				if not flyEnabled or
-					not root.Parent then
-
-					stopFly()
-					return
-				end
-
-				local currentCamera =
-					workspace.CurrentCamera
-
-				local direction =
-					Vector3.zero
-
-				if UIS:IsKeyDown(
-					Enum.KeyCode.W
-				) then
-
-					direction +=
-						currentCamera.CFrame.LookVector
-				end
-
-				if UIS:IsKeyDown(
-					Enum.KeyCode.S
-				) then
-
-					direction -=
-						currentCamera.CFrame.LookVector
-				end
-
-				if UIS:IsKeyDown(
-					Enum.KeyCode.A
-				) then
-
-					direction -=
-						currentCamera.CFrame.RightVector
-				end
-
-				if UIS:IsKeyDown(
-					Enum.KeyCode.D
-				) then
-
-					direction +=
-						currentCamera.CFrame.RightVector
-				end
-
-				if UIS:IsKeyDown(
-					Enum.KeyCode.Space
-				) then
-
-					direction +=
-						Vector3.new(0,1,0)
-				end
-
-				if UIS:IsKeyDown(
-					Enum.KeyCode.LeftControl
-				) then
-
-					direction -=
-						Vector3.new(0,1,0)
-				end
-
-				if direction.Magnitude > 0 then
-
-					direction =
-						direction.Unit *
-						flySpeed
-				end
-
-				bodyVelocity.Velocity =
-					direction
-
-				bodyGyro.CFrame =
-					CFrame.lookAt(
-						root.Position,
-						root.Position +
-						currentCamera.CFrame.LookVector
-					)
+			if not flyEnabled or not root.Parent then
+				stopFly()
+				return
 			end
-		)
+
+			local currentCamera =
+				workspace.CurrentCamera
+
+			local direction = Vector3.zero
+
+			if UIS:IsKeyDown(Enum.KeyCode.W) then
+				direction += currentCamera.CFrame.LookVector
+			end
+
+			if UIS:IsKeyDown(Enum.KeyCode.S) then
+				direction -= currentCamera.CFrame.LookVector
+			end
+
+			if UIS:IsKeyDown(Enum.KeyCode.A) then
+				direction -= currentCamera.CFrame.RightVector
+			end
+
+			if UIS:IsKeyDown(Enum.KeyCode.D) then
+				direction += currentCamera.CFrame.RightVector
+			end
+
+			if UIS:IsKeyDown(Enum.KeyCode.Space) then
+				direction += Vector3.new(0,1,0)
+			end
+
+			if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+				direction -= Vector3.new(0,1,0)
+			end
+
+			if direction.Magnitude > 0 then
+				direction =
+					direction.Unit * flySpeed
+			end
+
+			bodyVelocity.Velocity = direction
+
+			bodyGyro.CFrame =
+				CFrame.lookAt(
+					root.Position,
+					root.Position +
+					currentCamera.CFrame.LookVector
+				)
+		end)
 
 	return true
 end
@@ -1500,27 +1174,19 @@ end)
 local noclipConnection
 
 local function applyNoclip()
-
-	local character =
-		player.Character
-
+	local character = player.Character
 	if not character then return end
 
-	for _,object in
-		ipairs(character:GetDescendants()) do
-
+	for _,object in ipairs(character:GetDescendants()) do
 		if object:IsA("BasePart") then
-
-			object.CanCollide =
-				not noclipEnabled
+			object.CanCollide = not noclipEnabled
 		end
 	end
 end
 
 noclipButton.MouseButton1Click:Connect(function()
 
-	noclipEnabled =
-		not noclipEnabled
+	noclipEnabled = not noclipEnabled
 
 	toggleVisual(
 		noclipButton,
@@ -1538,7 +1204,6 @@ noclipButton.MouseButton1Click:Connect(function()
 	else
 
 		if noclipConnection then
-
 			noclipConnection:Disconnect()
 			noclipConnection = nil
 		end
@@ -1557,17 +1222,13 @@ UIS.JumpRequest:Connect(function()
 		return
 	end
 
-	local character =
-		player.Character
+	local character = player.Character
 
 	local humanoid =
 		character and
-		character:FindFirstChildOfClass(
-			"Humanoid"
-		)
+		character:FindFirstChildOfClass("Humanoid")
 
 	if humanoid then
-
 		humanoid:ChangeState(
 			Enum.HumanoidStateType.Jumping
 		)
@@ -1587,27 +1248,21 @@ infiniteJumpButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- MAIN UPDATE
+-- UPDATE
 --==================================================
 
 RunService.RenderStepped:Connect(function(dt)
 
-	local character =
-		player.Character
+	-- SPEED
+	local character = player.Character
 
-	-- WALK SPEED
 	if character then
 
 		local humanoid =
-			character:FindFirstChildOfClass(
-				"Humanoid"
-			)
+			character:FindFirstChildOfClass("Humanoid")
 
-		if humanoid and
-			not flyEnabled then
-
-			humanoid.WalkSpeed =
-				walkSpeed
+		if humanoid and not flyEnabled then
+			humanoid.WalkSpeed = walkSpeed
 		end
 	end
 
@@ -1629,8 +1284,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- DISTANCE
 	if distanceEnabled then
 
-		local myCharacter =
-			player.Character
+		local myCharacter = player.Character
 
 		local myRoot =
 			myCharacter and
@@ -1640,11 +1294,11 @@ RunService.RenderStepped:Connect(function(dt)
 
 		if myRoot then
 
-			for _,target in
-				ipairs(Players:GetPlayers()) do
+			for _,target in ipairs(
+				Players:GetPlayers()
+			) do
 
-				if target ~= player and
-					target.Character then
+				if target ~= player and target.Character then
 
 					local targetRoot =
 						target.Character:FindFirstChild(
@@ -1652,12 +1306,9 @@ RunService.RenderStepped:Connect(function(dt)
 						)
 
 					local billboard =
-						distanceLabels[
-							target.Character
-						]
+						distanceLabels[target.Character]
 
-					if targetRoot and
-						billboard then
+					if targetRoot and billboard then
 
 						local text =
 							billboard:FindFirstChildOfClass(
@@ -1673,11 +1324,9 @@ RunService.RenderStepped:Connect(function(dt)
 								).Magnitude
 
 							text.Text =
-								target.Name ..
-								" | " ..
-								math.floor(
-									distance
-								) ..
+								target.Name..
+								" | "..
+								math.floor(distance)..
 								" studs"
 						end
 					end
@@ -1698,8 +1347,9 @@ RunService.RenderStepped:Connect(function(dt)
 				startPos.Y
 			)
 
-		for _,target in
-			ipairs(Players:GetPlayers()) do
+		for _,target in ipairs(
+			Players:GetPlayers()
+		) do
 
 			if target ~= player then
 
@@ -1707,9 +1357,7 @@ RunService.RenderStepped:Connect(function(dt)
 					createTracer(target)
 				end
 
-				local line =
-					tracers[target]
-
+				local line = tracers[target]
 				local targetCharacter =
 					target.Character
 
@@ -1753,8 +1401,9 @@ RunService.RenderStepped:Connect(function(dt)
 	-- HEAD HITBOX
 	if headHitboxEnabled then
 
-		for _,target in
-			ipairs(Players:GetPlayers()) do
+		for _,target in ipairs(
+			Players:GetPlayers()
+		) do
 
 			if target ~= player then
 				createHeadVisual(target)
@@ -1764,18 +1413,36 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 --==================================================
--- PLAYER EVENTS
+-- PLAYER ESP EVENTS
 --==================================================
 
-Players.PlayerAdded:Connect(function(target)
+local function setupPlayerESP(target)
 
-	target.CharacterAdded:Connect(function()
+	if target == player then return end
 
-		task.wait(0.5)
+	target.CharacterAdded:Connect(function(character)
 
-		if espEnabled or
-			distanceEnabled then
+		clearESP(character)
 
+		local humanoid =
+			character:WaitForChild(
+				"Humanoid",
+				5
+			)
+
+		local root =
+			character:WaitForChild(
+				"HumanoidRootPart",
+				5
+			)
+
+		if not humanoid or not root then
+			return
+		end
+
+		task.wait(0.3)
+
+		if espEnabled or distanceEnabled then
 			createESP(target)
 		end
 
@@ -1787,6 +1454,47 @@ Players.PlayerAdded:Connect(function(target)
 			createHeadVisual(target)
 		end
 	end)
+
+	if target.Character then
+
+		task.spawn(function()
+
+			local character =
+				target.Character
+
+			character:WaitForChild(
+				"Humanoid",
+				5
+			)
+
+			character:WaitForChild(
+				"HumanoidRootPart",
+				5
+			)
+
+			task.wait(0.2)
+
+			if espEnabled or distanceEnabled then
+				createESP(target)
+			end
+
+			if tracerEnabled then
+				createTracer(target)
+			end
+
+			if headHitboxEnabled then
+				createHeadVisual(target)
+			end
+		end)
+	end
+end
+
+for _,target in ipairs(Players:GetPlayers()) do
+	setupPlayerESP(target)
+end
+
+Players.PlayerAdded:Connect(function(target)
+	setupPlayerESP(target)
 end)
 
 Players.PlayerRemoving:Connect(function(target)
@@ -1799,6 +1507,10 @@ Players.PlayerRemoving:Connect(function(target)
 	removeHeadVisual(target)
 end)
 
+--==================================================
+-- LOCAL CHARACTER
+--==================================================
+
 player.CharacterAdded:Connect(function(character)
 
 	stopFly()
@@ -1808,11 +1520,10 @@ player.CharacterAdded:Connect(function(character)
 			"Humanoid"
 		)
 
-	-- GIỮ SPEED SAU KHI CHẾT
 	task.wait(0.1)
 
-	humanoid.WalkSpeed =
-		walkSpeed
+	-- GIỮ SPEED SAU KHI CHẾT
+	humanoid.WalkSpeed = walkSpeed
 
 	toggleVisual(
 		flyButton,
@@ -1821,13 +1532,11 @@ player.CharacterAdded:Connect(function(character)
 	)
 
 	if noclipEnabled then
-
 		task.wait(0.2)
 		applyNoclip()
 	end
 
 	if teleportToolEnabled then
-
 		task.wait(0.5)
 		createTeleportTool()
 	end
@@ -1843,27 +1552,21 @@ UIS.InputChanged:Connect(function(input)
 		input.UserInputType ==
 		Enum.UserInputType.MouseMovement then
 
-		updateWalkSpeed(
-			input.Position.X
-		)
+		updateWalkSpeed(input.Position.X)
 	end
 
 	if speedDragging and
 		input.UserInputType ==
 		Enum.UserInputType.MouseMovement then
 
-		updateSpeed(
-			input.Position.X
-		)
+		updateSpeed(input.Position.X)
 	end
 
 	if fovDragging and
 		input.UserInputType ==
 		Enum.UserInputType.MouseMovement then
 
-		updateFOV(
-			input.Position.X
-		)
+		updateFOV(input.Position.X)
 	end
 end)
 
@@ -1879,18 +1582,16 @@ UIS.InputEnded:Connect(function(input)
 end)
 
 --==================================================
--- MENU SHOW / HIDE
+-- MENU
 --==================================================
 
-local menuVisible = true
+local menuVisible = false
 
 menuButton.MouseButton1Click:Connect(function()
 
-	menuVisible =
-		not menuVisible
+	menuVisible = not menuVisible
+	frame.Visible = menuVisible
 
-	frame.Visible =
-		menuVisible
 end)
 
 --==================================================
@@ -1908,8 +1609,7 @@ menuButton.InputBegan:Connect(function(input)
 
 		dragging = true
 		dragStart = input.Position
-		startPosition =
-			menuButton.Position
+		startPosition = menuButton.Position
 	end
 end)
 
@@ -1929,292 +1629,15 @@ UIS.InputChanged:Connect(function(input)
 		Enum.UserInputType.MouseMovement then
 
 		local delta =
-			input.Position -
-			dragStart
+			input.Position - dragStart
 
 		menuButton.Position =
 			UDim2.new(
 				startPosition.X.Scale,
-				startPosition.X.Offset +
-					delta.X,
-
+				startPosition.X.Offset + delta.X,
 				startPosition.Y.Scale,
-				startPosition.Y.Offset +
-					delta.Y
+				startPosition.Y.Offset + delta.Y
 			)
-	end
-end)
-
---==================================================
--- KEY GUI
---==================================================
-
-local keyGui =
-	Instance.new("ScreenGui")
-
-keyGui.Name =
-	"ChameleonKey"
-
-keyGui.ResetOnSpawn = false
-keyGui.Parent =
-	player:WaitForChild("PlayerGui")
-
-local keyFrame =
-	Instance.new("Frame")
-
-keyFrame.Size =
-	UDim2.fromOffset(320,180)
-
-keyFrame.Position =
-	UDim2.new(0.5,-160,0.5,-90)
-
-keyFrame.BackgroundColor3 =
-	Color3.fromRGB(28,28,28)
-
-keyFrame.BorderSizePixel = 0
-keyFrame.Parent = keyGui
-
-local keyCorner =
-	Instance.new("UICorner")
-
-keyCorner.CornerRadius =
-	UDim.new(0,18)
-
-keyCorner.Parent =
-	keyFrame
-
-local keyTitle =
-	Instance.new("TextLabel")
-
-keyTitle.Size =
-	UDim2.new(1,0,0,45)
-
-keyTitle.BackgroundColor3 =
-	Color3.fromRGB(35,120,255)
-
-keyTitle.BorderSizePixel = 0
-keyTitle.Text =
-	"CHAMELEON DEBUG"
-
-keyTitle.TextColor3 =
-	Color3.new(1,1,1)
-
-keyTitle.TextSize = 16
-keyTitle.Font =
-	Enum.Font.GothamBold
-
-keyTitle.Parent =
-	keyFrame
-
-local keyTitleCorner =
-	Instance.new("UICorner")
-
-keyTitleCorner.CornerRadius =
-	UDim.new(0,18)
-
-keyTitleCorner.Parent =
-	keyTitle
-
-local keyBox =
-	Instance.new("TextBox")
-
-keyBox.Size =
-	UDim2.new(0.84,0,0,42)
-
-keyBox.Position =
-	UDim2.new(0.08,0,0,60)
-
-keyBox.BackgroundColor3 =
-	Color3.fromRGB(50,50,50)
-
-keyBox.BorderSizePixel = 0
-keyBox.PlaceholderText =
-	"Nhập key..."
-
-keyBox.Text = ""
-
-keyBox.TextColor3 =
-	Color3.new(1,1,1)
-
-keyBox.PlaceholderColor3 =
-	Color3.fromRGB(170,170,170)
-
-keyBox.TextSize = 14
-keyBox.Font =
-	Enum.Font.Gotham
-
-keyBox.ClearTextOnFocus = false
-keyBox.Parent =
-	keyFrame
-
-local keyBoxCorner =
-	Instance.new("UICorner")
-
-keyBoxCorner.CornerRadius =
-	UDim.new(0,10)
-
-keyBoxCorner.Parent =
-	keyBox
-
-local keyButton =
-	Instance.new("TextButton")
-
-keyButton.Size =
-	UDim2.new(0.55,0,0,38)
-
-keyButton.Position =
-	UDim2.new(0.225,0,0,120)
-
-keyButton.BackgroundColor3 =
-	Color3.fromRGB(35,120,255)
-
-keyButton.BorderSizePixel = 0
-keyButton.Text =
-	"XÁC NHẬN"
-
-keyButton.TextColor3 =
-	Color3.new(1,1,1)
-
-keyButton.TextSize = 13
-keyButton.Font =
-	Enum.Font.GothamBold
-
-keyButton.Parent =
-	keyFrame
-
-local keyButtonCorner =
-	Instance.new("UICorner")
-
-keyButtonCorner.CornerRadius =
-	UDim.new(0,10)
-
-keyButtonCorner.Parent =
-	keyButton
-
---==================================================
--- OPEN MENU EFFECT 4 GIÂY
---==================================================
-
-local function openMenuSlow()
-
-	keyGui.Enabled = false
-
-	menuButton.Visible = true
-	frame.Visible = true
-
-	frame.Size =
-		UDim2.fromOffset(40,40)
-
-	frame.Position =
-		UDim2.new(0,95,0.5,-20)
-
-	frame.BackgroundTransparency = 1
-
-	title.TextTransparency = 1
-
-	for _,page in pairs(pages) do
-		page.Visible = false
-	end
-
-	local tweenInfo =
-		TweenInfo.new(
-			4,
-			Enum.EasingStyle.Quint,
-			Enum.EasingDirection.Out
-		)
-
-	local frameTween =
-		TweenService:Create(
-			frame,
-			tweenInfo,
-			{
-				Size =
-					UDim2.fromOffset(
-						320,420
-					),
-
-				Position =
-					UDim2.new(
-						0,95,
-						0.5,-210
-					),
-
-				BackgroundTransparency = 0
-			}
-		)
-
-	local titleTween =
-		TweenService:Create(
-			title,
-
-			TweenInfo.new(
-				4,
-				Enum.EasingStyle.Sine,
-				Enum.EasingDirection.Out
-			),
-
-			{
-				TextTransparency = 0
-			}
-		)
-
-	frameTween:Play()
-	titleTween:Play()
-
-	frameTween.Completed:Wait()
-
-	frame.Size =
-		UDim2.fromOffset(320,420)
-
-	frame.Position =
-		UDim2.new(0,95,0.5,-210)
-
-	frame.BackgroundTransparency = 0
-
-	title.TextTransparency = 0
-
-	showPage("MAIN")
-end
-
---==================================================
--- CHECK KEY
---==================================================
-
-local function checkKey()
-
-	if keyBox.Text == KEY then
-
-		keyButton.Text =
-			"ĐÚNG KEY"
-
-		task.wait(0.4)
-
-		openMenuSlow()
-
-	else
-
-		keyButton.Text =
-			"SAI KEY!"
-
-		keyBox.Text = ""
-
-		task.wait(0.8)
-
-		keyButton.Text =
-			"XÁC NHẬN"
-	end
-end
-
-keyButton.MouseButton1Click:Connect(
-	checkKey
-)
-
-keyBox.FocusLost:Connect(function(
-	enterPressed
-)
-
-	if enterPressed then
-		checkKey()
 	end
 end)
 
@@ -2224,12 +1647,12 @@ end)
 
 showPage("MAIN")
 
+-- SPEED LUÔN ĐƯỢC ÁP DỤNG
 task.spawn(function()
 
 	while gui.Parent do
 
-		local character =
-			player.Character
+		local character = player.Character
 
 		if character then
 
@@ -2238,14 +1661,85 @@ task.spawn(function()
 					"Humanoid"
 				)
 
-			if humanoid and
-				not flyEnabled then
-
-				humanoid.WalkSpeed =
-					walkSpeed
+			if humanoid and not flyEnabled then
+				humanoid.WalkSpeed = walkSpeed
 			end
 		end
 
 		task.wait(0.1)
 	end
+end)
+
+--==================================================
+-- KEY CHECK + HIỆU ỨNG 4 GIÂY
+--==================================================
+
+keyButton.MouseButton1Click:Connect(function()
+
+	if keyBox.Text ~= KEY then
+
+		keyBox.Text = ""
+		keyBox.PlaceholderText = "SAI KEY!"
+
+		return
+	end
+
+	keyButton.Text = "ĐÚNG KEY"
+	keyButton.BackgroundColor3 =
+		Color3.fromRGB(0,170,80)
+
+	task.wait(0.4)
+
+	-- Ẩn GUI key
+	keyGui.Enabled = false
+
+	-- Hiện GUI chính
+	gui.Enabled = true
+
+	frame.Visible = true
+
+	-- Hiệu ứng mở chậm trong 4 giây
+	frame.Size = UDim2.fromOffset(0,0)
+	frame.Position =
+		UDim2.new(0,255,0.5,0)
+
+	local startTime = tick()
+	local duration = 4
+
+	while tick() - startTime < duration do
+
+		local alpha =
+			math.clamp(
+				(tick()-startTime)/duration,
+				0,1
+			)
+
+		-- Smooth chậm
+		local smooth =
+			alpha * alpha * (3 - 2 * alpha)
+
+		frame.Size =
+			UDim2.fromOffset(
+				320*smooth,
+				420*smooth
+			)
+
+		frame.Position =
+			UDim2.new(
+				0,
+				95 + 160*(1-smooth),
+				0.5,
+				-210 + 210*(1-smooth)
+			)
+
+		task.wait()
+	end
+
+	frame.Size =
+		UDim2.fromOffset(320,420)
+
+	frame.Position =
+		UDim2.new(0,95,0.5,-210)
+
+	menuVisible = true
 end)
